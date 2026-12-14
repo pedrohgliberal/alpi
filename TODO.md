@@ -106,6 +106,34 @@ hand on 2026-11-17).
       environment). Consider an ALPI way back (a feature turned off removes what it added). The
       hybrid fix, `prime-run` and switcheroo-control have their manual undo in PROPOSAL
       "Decisions (2026-11-17)", item 5.
+- [ ] **Apps that wake the dGPU (hybrid laptops):** on noir (RTX 3050, driver 620.85,
+      `NVreg_DynamicPowerManagement=0x02`) the dGPU kept flipping between active and runtime D3.
+      Brave's and Brave Origin's GPU processes, `openlogi-overlay` (started by
+      `openlogi-agent.service`) and ZapZap (Flatpak) held `/dev/nvidia*` open with the NVIDIA
+      EGL/GLX libraries loaded, because glvnd's EGL and the Vulkan loader enumerate every vendor.
+      The dGPU woke at every bit of activity in them, even though Brave renders on the iGPU
+      (`--render-node-override=/dev/dri/renderD128`). Measured on 2026-12-14: `eglinfo -B` or
+      `vulkaninfo --summary` keeps the dGPU awake ~2 s. With
+      `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json` and
+      `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json` the dGPU stays in D3
+      (Mesa still loads `nvidia-drm_gbm.so` but does not wake it). Fixed by hand on noir, per
+      app, not session-wide, so `prime-run` and Steam keep the NVIDIA GPU:
+      - Brave / Brave Origin: copies of the launchers in `~/.local/share/applications` with
+        `Exec=env <vars> /usr/bin/brave-…-stable` (they go stale when the package changes its
+        `.desktop`);
+      - OpenLogi: user drop-in `~/.config/systemd/user/openlogi-agent.service.d/igpu.conf`
+        (`Environment=`; the overlay inherits it from the agent);
+      - ZapZap: `flatpak override --user --env=…`, with the runtime's paths
+        (`/usr/lib/x86_64-linux-gnu/GL/default/share/glvnd/egl_vendor.d/50_mesa.json`,
+        `/usr/share/vulkan/icd.d/intel_icd.x86_64.json`).
+      Decide whether ALPI does this when `is_nvidia` and `is_intel_panel` (next to
+      `kwin_igpu.yml`), for which apps (a list in `group_vars/all/nvidia.yml`; Chrome and other
+      Electron/Chromium apps are likely the same, *(check)*), and how: launcher copies like the
+      Steam one, or a `~/.local/bin` wrapper; Flatpaks through `flatpak_overrides`. The Brave
+      copies have the same file names as the cedilla workaround's (`xwayland.yml`, off on noir's
+      KWin 6.8): one copy must carry both changes. On AMD iGPUs
+      the Vulkan file is `radeon_icd.x86_64.json`. Undo: delete the copies, the drop-in and the
+      override's two `--unset-env`.
 - [ ] **Pre-Turing GPUs on Ubuntu (24.04, 26.04):** the pinned `nvidia-driver-615-open` with
       Canonical's `linux-modules-nvidia-615-open-generic` are open modules, which drive only
       Turing and newer (GTX 16xx, RTX 20xx, MX450 and later); a Maxwell, Pascal or Volta GPU
