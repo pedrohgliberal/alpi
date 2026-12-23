@@ -371,7 +371,7 @@ final wording; the VM checklist steps live in `tests/vm-checklist.md`).
   scenario passed when rerun on it. The user chose to tag without a second full run
   (`docs(todo): v1.10.0 tagged`).
 - **2026-12-22** `v1.10.1` tagged on `7e7b1f9`: the Antigravity IDE after the vendor renamed the files
-  in its AppImage (`7e7b1f9`). The full run on `7e7b1f9`'s code passed 21 of 23 scenarios; `services`
+  in its AppImage (`7e7b1f9`). The full run on `7e7b1f9`'s code passed 22 of 24 scenarios (its tag says 21 of 23, a miscount); `services`
   passed when rerun alone. `catalog` fails on AlmaLinux 10, also on reruns: EPEL's KDE packages
   need Qt 6.11 (open in `TODO.md`, Maintenance). The user chose to tag despite it
   (`docs(todo): v1.10.1 tagged`).
@@ -379,3 +379,7 @@ final wording; the VM checklist steps live in `tests/vm-checklist.md`).
   `antigravity-app`, which `StartupWMClass` matches. The icon was wrong with the PNG's full path in
   the menu entry, which bypasses the icon theme, and right with `Icon=antigravity`, now ALPI's
   (`fix(ai_tools): Antigravity's menu entry takes the icon from the theme`).
+- **2026-12-23** `v1.10.2` tagged on `05e6dc1`: Antigravity's icon from the icon theme (`05e6dc1`). The full
+  run on `05e6dc1`'s code passed 23 of 24 scenarios; `catalog` fails on AlmaLinux 10 only, for the
+  same Qt 6.11 packages (open in `TODO.md`, Maintenance). The user chose to tag despite it
+  (`docs(todo): v1.10.2 tagged`).
