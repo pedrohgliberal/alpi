@@ -370,3 +370,8 @@ final wording; the VM checklist steps live in `tests/vm-checklist.md`).
   for `selection.yml`, which now has `dns_connections_selection`; the fix is in `8465bd9`, and the
   scenario passed when rerun on it. The user chose to tag without a second full run
   (`docs(todo): v1.10.0 tagged`).
+- **2026-12-22** `v1.10.1` tagged on `7e7b1f9`: the Antigravity IDE after the vendor renamed the files
+  in its AppImage (`7e7b1f9`). The full run on `7e7b1f9`'s code passed 21 of 23 scenarios; `services`
+  passed when rerun alone. `catalog` fails on AlmaLinux 10, also on reruns: EPEL's KDE packages
+  need Qt 6.11 (open in `TODO.md`, Maintenance). The user chose to tag despite it
+  (`docs(todo): v1.10.1 tagged`).
