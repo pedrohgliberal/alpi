@@ -375,3 +375,7 @@ final wording; the VM checklist steps live in `tests/vm-checklist.md`).
   passed when rerun alone. `catalog` fails on AlmaLinux 10, also on reruns: EPEL's KDE packages
   need Qt 6.11 (open in `TODO.md`, Maintenance). The user chose to tag despite it
   (`docs(todo): v1.10.1 tagged`).
+- **2026-12-22** Antigravity's dock check on noir (KDE, Wayland): KWin reports the window as
+  `antigravity-app`, which `StartupWMClass` matches. The icon was wrong with the PNG's full path in
+  the menu entry, which bypasses the icon theme, and right with `Icon=antigravity`, now ALPI's
+  (`fix(ai_tools): Antigravity's menu entry takes the icon from the theme`).

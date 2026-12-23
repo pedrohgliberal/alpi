@@ -304,7 +304,7 @@
             that:
               - _ide_text[0] == 'PNG stand-in\n'
               - "'Exec=/home/alpi/wks/tools/antigravity/antigravity %U' in _ide_text[1]"
-              - "'Icon=' ~ _icon_dir ~ '/antigravity.png' in _ide_text[1]"
+              - "'Icon=antigravity' in _ide_text[1].splitlines()"
               - "'MimeType=x-scheme-handler/antigravity;' in _ide_text[1]"
               - "'StartupWMClass=antigravity-app' in _ide_text[1].splitlines()"
               - "'x-scheme-handler/antigravity=antigravity.desktop;' in _ide_text[2]"

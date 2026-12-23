@@ -85,6 +85,8 @@
     # StartupWMClass is the window's app_id ('antigravity-app', the vendor's desktopName), so the
     # dock matches the window to this entry; the MimeType lets the browser hand the login callback
     # (antigravity://) back to the app.
+    # Icon is a name, not the PNG's path, so the user's icon theme can provide its own; without one
+    # it is found in hicolor, where the task above puts it.
     # On XWayland for the cedilla on KDE with an older KWin (alpi_cedilla_xwayland).
     - name: Antigravity IDE | Desktop entry
       ansible.builtin.copy:
@@ -95,7 +97,7 @@
           Name=Antigravity
           Comment=Agentic development platform
           Exec={{ ([antigravity_ide_dir ~ '/antigravity'] + ([cedilla_ozone_flag] if alpi_cedilla_xwayland else [])) | join(' ') }} %U
-          Icon={{ _icon }}
+          Icon=antigravity
           Terminal=false
           Categories=Development;IDE;
           MimeType=x-scheme-handler/antigravity;

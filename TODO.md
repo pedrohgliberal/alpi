@@ -147,8 +147,6 @@ hand on 2026-11-17).
 ## Maintenance
 
 - [ ] **Antigravity IDE after the vendor's rename to `antigravity-app*` (v1.10.1):**
-  - [ ] Still to check on a desktop: the dock matches the IDE's window to its entry
-        (`antigravity-app` was read from the app's metadata).
   - [ ] Ubuntu VM: the AppImage's `AppRun` adds `--no-sandbox` when `unshare -Ur true` fails, and
         the AppArmor profile covers the app, not `AppRun`: does the IDE run without its sandbox?
         *(check)*
