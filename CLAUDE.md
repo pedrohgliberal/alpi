@@ -2,7 +2,7 @@
 
 ALPI (Ansible Linux Post-Install): unifies AFPI (`phguima/afpi`, Fedora, personal machine `noir`)
 and AAPI (`phguima/aapi`, AlmaLinux 10, work machine) into one project that detects the distro.
-Public repo `phguima/alpi`, single branch `main`, GPL-3.0. Talk to the user in English; all docs
+Public repo `pedrohgliberal/alpi`, single branch `main`, GPL-3.0. Talk to the user in English; all docs
 are in English.
 
 ## Work status
