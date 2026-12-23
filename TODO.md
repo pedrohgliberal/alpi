@@ -150,11 +150,19 @@ hand on 2026-11-17).
   - [ ] Ubuntu VM: the AppImage's `AppRun` adds `--no-sandbox` when `unshare -Ur true` fails, and
         the AppArmor profile covers the app, not `AppRun`: does the IDE run without its sandbox?
         *(check)*
-- [ ] **EL10: EPEL's KDE packages do not resolve (2026-12-22):** they are built against Qt 6.11,
-      which the enabled AlmaLinux 10 repositories do not provide yet (`plasma-sdk`, `ktorrent` via
-      `qt6-qtwebengine`, `kde-gtk-config` via `kf6-kwindowsystem`). `catalog` fails, and so does a
-      real run with any of them selected. Workaround: `packages_skip` in `custom.yml`. Rerun
-      `tests/run.sh catalog` once AlmaLinux has Qt 6.11.
+- [ ] **EL10: EPEL's KDE packages do not resolve (2026-12-22):** `plasma-sdk`, `ktorrent` (via
+      `qt6-qtwebengine`) and `kde-gtk-config` (via `kf6-kwindowsystem`) need Qt 6.11; AlmaLinux 10.3
+      has 6.10.1. `catalog` fails, and so does a run that gets the same packages with any of them
+      selected. Workaround: `packages_skip` in `custom.yml`.
+      Found on 2026-12-23: the `almalinux:10` container (10.3) gets EPEL's packages for 10.4
+      (`el10_4`), while EPEL's 10.3 repository has all of them as `el10_3`, with
+      `qt6-qtwebengine` 6.10.1. Likely cause: `epel.repo`'s metalink is
+      `epel-$releasever${stream:+s}`, and the container has a dnf variable with the value
+      `10-stream` (`/etc/dnf/vars`).
+  - [ ] Confirm that the variable is `stream` and what sets it (`rpm -qf`), and whether the
+        AlmaLinux work machine has it too or only the container image.
+  - [ ] Get EPEL's 10.3 packages (not tested yet that they install), then rerun
+        `tests/run.sh catalog`.
 - [ ] **`services` flake:** twice on 2026-11-17, in `tests/run.sh full` (scenarios in parallel),
       idempotence failed on "Enable switcheroo-control" (the service no longer active on the
       second run); alone and on reruns it passes, and the service stays up with no restarts.
