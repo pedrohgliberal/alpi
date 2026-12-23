@@ -148,7 +148,7 @@ ansible-playbook site.yml -K 2>&1 | tee run2.log
       alpi-antigravity-ide` → loaded; the IDE opens with its sandbox: started from a terminal
       (`~/wks/tools/antigravity/antigravity`) it prints no "The SUID sandbox helper binary was
       found, but is not configured correctly". If it fails, note the mount path it ran from
-      (`ls /tmp/.mount_*`): the profile's attachment is `/tmp/.mount_antigr*/antigravity`. 📸
+      (`ls /tmp/.mount_*`): the profile's attachment is `/tmp/.mount_antigr*/antigravity{,-app}`. 📸
 - [ ] **gh reminder:** the run's end printed "The GitHub CLI is not logged in".
 
 ## Results

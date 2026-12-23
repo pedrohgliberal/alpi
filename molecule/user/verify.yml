@@ -306,6 +306,7 @@
               - "'Exec=/home/alpi/wks/tools/antigravity/antigravity %U' in _ide_text[1]"
               - "'Icon=' ~ _icon_dir ~ '/antigravity.png' in _ide_text[1]"
               - "'MimeType=x-scheme-handler/antigravity;' in _ide_text[1]"
+              - "'StartupWMClass=antigravity-app' in _ide_text[1].splitlines()"
               - "'x-scheme-handler/antigravity=antigravity.desktop;' in _ide_text[2]"
             fail_msg: "{{ _ide_text | to_json }}"
             quiet: true
@@ -334,7 +335,7 @@
       ansible.builtin.assert:
         that: >-
           (_aa.stat.exists and _aa_parse.rc == 0
-           and 'profile alpi-antigravity-ide /tmp/.mount_antigr*/antigravity flags=(unconfined) {' in _aa_body
+           and 'profile alpi-antigravity-ide /tmp/.mount_antigr*/antigravity{,-app} flags=(unconfined) {' in _aa_body
            and '  userns,' in _aa_body.splitlines())
           if inventory_hostname in ['alpi-user-ubuntu2604', 'alpi-user-ubuntu2404'] else not _aa.stat.exists
         fail_msg: "{{ _aa_body }}"

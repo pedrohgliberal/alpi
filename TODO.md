@@ -146,9 +146,21 @@ hand on 2026-11-17).
 
 ## Maintenance
 
+- [ ] **Antigravity IDE after the vendor's rename to `antigravity-app*` (v1.10.1):**
+  - [ ] Still to check on a desktop: the dock matches the IDE's window to its entry
+        (`antigravity-app` was read from the app's metadata).
+  - [ ] Ubuntu VM: the AppImage's `AppRun` adds `--no-sandbox` when `unshare -Ur true` fails, and
+        the AppArmor profile covers the app, not `AppRun`: does the IDE run without its sandbox?
+        *(check)*
+- [ ] **EL10: EPEL's KDE packages do not resolve (2026-12-22):** they are built against Qt 6.11,
+      which the enabled AlmaLinux 10 repositories do not provide yet (`plasma-sdk`, `ktorrent` via
+      `qt6-qtwebengine`, `kde-gtk-config` via `kf6-kwindowsystem`). `catalog` fails, and so does a
+      real run with any of them selected. Workaround: `packages_skip` in `custom.yml`. Rerun
+      `tests/run.sh catalog` once AlmaLinux has Qt 6.11.
 - [ ] **`services` flake:** twice on 2026-11-17, in `tests/run.sh full` (scenarios in parallel),
       idempotence failed on "Enable switcheroo-control" (the service no longer active on the
       second run); alone and on reruns it passes, and the service stays up with no restarts.
+      Again on 2026-12-22, in a full run; passed when rerun.
       Not reproduced: if it recurs, keep the containers (`molecule converge`, then
       `journalctl -u switcheroo-control -b`) and find what stops it.
 - [ ] After upgrading Molecule (and with it the venv's `ansible-core`, which `tests/run.sh`

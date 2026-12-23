@@ -255,12 +255,13 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   with `HOME` set, `creates` the binary in `~/.local/bin`; the tools update themselves) and
   `antigravity_ide` (AppImage into `antigravity_ide_dir` only when missing, from the update
   manifest via `alpi_appimage_release`: base64 sha512 to hex; icon extracted with
-  `--appimage-extract`, menu entry, handler `update-desktop-database` for `antigravity://`).
+  `--appimage-extract`, which returns 0 even when nothing matches; the vendor's files are named
+  `antigravity-app*` since the rename seen in 2.42.0, older ones `antigravity*`; menu entry, handler `update-desktop-database` for `antigravity://`).
   Installs its own deps (`curl`, `fuse2_package`: `fuse-libs`, or `libfuse2t64` on apt,
   `desktop-file-utils`). Ubuntu (`ai_tools_apparmor_userns`): unprivileged user namespaces only
   for programs with an AppArmor profile granting `userns`, which Electron's sandbox needs: an
   unconfined profile with `userns,` (`/etc/apparmor.d/alpi-antigravity-ide`) attached to the
-  binary in the AppImage's mount (`/tmp/.mount_antigr*/antigravity`), loaded with
+  binary in the AppImage's mount (`/tmp/.mount_antigr*/antigravity{,-app}`), loaded with
   `apparmor_parser -r`, or only parsed (`-Q -K`) where the kernel has no AppArmor. URLs in
   `group_vars/all/ai_tools.yml`; the picker's labels come from
   `picker_descriptions` (`group_vars/all/picker.yml`). `tasks/check.yml` (run by `catalog`) checks the upstream URLs without

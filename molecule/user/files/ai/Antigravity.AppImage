@@ -1,10 +1,18 @@
 #!/bin/sh
-# Stand-in AppImage (served by prepare.yml): '--appimage-extract <path>' writes
-# squashfs-root/<path> in the current directory, as the real AppImage runtime does.
+# Stand-in AppImage (served by prepare.yml): '--appimage-extract <pattern>' writes the files that
+# match the pattern to squashfs-root/ in the current directory and, as the real AppImage runtime
+# does, returns 0 even when nothing matches. The icon has the vendor's name (2.42.0).
+icon=usr/share/icons/hicolor/512x512/apps/antigravity-app.png
 if [ "$1" = --appimage-extract ]; then
-    mkdir -p "squashfs-root/$(dirname "$2")"
-    printf 'PNG stand-in\n' > "squashfs-root/$2"
-    echo "squashfs-root/$2"
+    mkdir -p squashfs-root
+    # shellcheck disable=SC2254 # $2 is a pattern
+    case "$icon" in
+        $2)
+            mkdir -p "squashfs-root/$(dirname "$icon")"
+            printf 'PNG stand-in\n' > "squashfs-root/$icon"
+            echo "squashfs-root/$icon"
+            ;;
+    esac
     exit 0
 fi
 echo "Antigravity stand-in"

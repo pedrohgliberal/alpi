@@ -20,7 +20,8 @@ antigravity_ide_manifest_url: "https://antigravity-hub-auto-updater-974169037036
 # The IDE is Electron: its sandbox needs unprivileged user namespaces, which Ubuntu (since 24.04)
 # allows only to programs with an AppArmor profile granting 'userns' (true in group_vars/os_Ubuntu).
 # The AppImage runs from a /tmp/.mount_<first 6 letters of its file name><random> mount, so the
-# profile attaches to the binary there (ai_tools_apparmor_attach).
+# profile attaches to the binary there (ai_tools_apparmor_attach): antigravity-app, or antigravity
+# in older releases.
 ai_tools_apparmor_userns: false
 ai_tools_apparmor_profile: /etc/apparmor.d/alpi-antigravity-ide
-ai_tools_apparmor_attach: /tmp/.mount_antigr*/antigravity
+ai_tools_apparmor_attach: /tmp/.mount_antigr*/antigravity{,-app}
