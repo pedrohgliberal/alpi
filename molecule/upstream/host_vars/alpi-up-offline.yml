@@ -1,6 +1,7 @@
 ---
 # No stand-in for it: the personal scenarios install the real one
 packages_skip: [nerd-fonts-symbols]
+packages_add: [protoflow]
 # Nothing listens on port 9: the forges "unreachable"
 upstream_sources:
   roboto:
@@ -33,3 +34,12 @@ upstream_sources:
       rpm: http://127.0.0.1:9/dl/chrome/google-chrome-stable_current_x86_64.rpm
       deb: http://127.0.0.1:9/dl/chrome/google-chrome-stable_current_amd64.deb
     package: google-chrome-stable
+  protoflow:
+    type: release_app
+    release_api: http://127.0.0.1:9/repos/protoflow-ai/protoflow/releases/latest
+    asset: '^ProtoFlow-[0-9.]+-Linux-x86_64[.]tar[.]gz$'
+    dest: "{{ user_home }}/.local/share/protoflow"
+    program: protoflow
+    userns_program: lib/cef/protoflow_webview
+    deps: {rpm: [tar], deb: [tar]}
+    desktop: {app_id: com.fasteda.protoflow, name: ProtoFlow, comment: PCB, icon: icon.png, categories: Development;}

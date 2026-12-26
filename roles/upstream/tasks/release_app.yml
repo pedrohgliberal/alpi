@@ -1,0 +1,195 @@
+---
+# A graphical app for the user who runs the playbook, from the .tar.gz of the latest GitHub release
+# (the asset matching upstream.asset, checked against GitHub's digest): the archive's one top
+# directory becomes upstream.dest, the user's own, with its command in ~/.local/bin and a menu
+# entry. For apps that update themselves in place, so installed only when upstream.program is
+# missing: GitHub is not even asked afterwards. If it cannot be reached, the run goes on.
+# Vars: upstream_id, upstream, upstream_state (present | absent).
+
+- name: Upstream | {{ upstream_id }}
+  when: upstream_state == 'present'
+  vars:
+    _up_profile: "{{ ai_tools_apparmor_userns and upstream.userns_program is defined }}"
+  block:
+    - name: Upstream | {{ upstream_id }}, libraries it needs
+      ansible.builtin.package:
+        name: "{{ upstream.deps[upstream_package_format] + (['apparmor'] if _up_profile else []) }}"
+        state: present
+
+    - name: Upstream | {{ upstream_id }}, installed program
+      ansible.builtin.stat:
+        path: "{{ upstream.dest }}/{{ upstream.program }}"
+      register: _up_program
+
+    - name: Upstream | {{ upstream_id }}, latest release
+      ansible.builtin.uri:
+        url: "{{ upstream.release_api }}"
+        headers: "{{ upstream.release_api | alpi_release_headers(upstream_github_token) }}"
+        return_content: true
+      register: _up_api
+      failed_when: false
+      check_mode: false
+      when: not _up_program.stat.exists
+
+    - name: Upstream | {{ upstream_id }}, GitHub unreachable
+      ansible.builtin.debug:
+        msg: >-
+          Could not query {{ upstream.release_api }} (status {{ _up_api.status | default('n/a') }});
+          {{ upstream_id }} not installed.
+      when: not _up_program.stat.exists and _up_api.status | default(0) != 200
+
+    - name: Upstream | {{ upstream_id }}, install
+      when: not _up_program.stat.exists and _up_api.status | default(0) == 200
+      block:
+        - name: Upstream | {{ upstream_id }}, pick the asset
+          ansible.builtin.set_fact:
+            _up_release: "{{ _up_api.content | from_json | alpi_github_release(upstream.asset) }}"
+
+        - name: Upstream | {{ upstream_id }}, check the release
+          ansible.builtin.assert:
+            that: _up_release.error is not defined
+            fail_msg: "{{ upstream_id }}: {{ _up_release.error | default('') }} ({{ upstream.release_api }}); fix upstream_sources in group_vars/all/upstream.yml."
+            quiet: true
+
+        # --check cannot download into a directory it never creates
+        - name: Upstream | {{ upstream_id }}, would install (check mode)
+          ansible.builtin.debug:
+            msg: "Would install {{ upstream_id }} {{ _up_release.tag }} in {{ upstream.dest }}"
+          changed_when: true
+          when: ansible_check_mode
+
+        - name: Upstream | {{ upstream_id }}, download and install
+          when: not ansible_check_mode
+          become_user: "{{ user_name }}"
+          block:
+            - name: Upstream | {{ upstream_id }}, parent directory
+              ansible.builtin.file:
+                path: "{{ upstream.dest | dirname }}"
+                state: directory
+                mode: "0755"
+
+            # Next to its destination: hundreds of MB, too much for a /tmp in memory, and one move away
+            - name: Upstream | {{ upstream_id }}, temporary directory
+              ansible.builtin.tempfile:
+                state: directory
+                path: "{{ upstream.dest | dirname }}"
+                prefix: ".alpi-{{ upstream_id }}-"
+              register: _up_tmp
+
+            - name: Upstream | {{ upstream_id }}, download {{ _up_release.name }}
+              ansible.builtin.get_url:
+                url: "{{ _up_release.url }}"
+                dest: "{{ _up_tmp.path }}/{{ _up_release.name }}"
+                checksum: "{{ _up_release.checksum | default(omit, true) }}"
+                mode: "0644"
+
+            - name: Upstream | {{ upstream_id }}, directory to unpack into
+              ansible.builtin.file:
+                path: "{{ _up_tmp.path }}/app"
+                state: directory
+                mode: "0755"
+
+            - name: Upstream | {{ upstream_id }}, unpack
+              ansible.builtin.unarchive:
+                src: "{{ _up_tmp.path }}/{{ _up_release.name }}"
+                dest: "{{ _up_tmp.path }}/app"
+                remote_src: true
+                extra_opts: [--strip-components=1, --no-same-owner]
+
+            # A directory left without the program (settings, a broken update) keeps its other files
+            - name: Upstream | {{ upstream_id }}, put it in {{ upstream.dest }}
+              ansible.builtin.shell:
+                cmd: |
+                  set -e
+                  test -x "$NEW/$PROGRAM"
+                  if [ -e "$DEST" ]; then cp -a "$NEW/." "$DEST/"; else mv "$NEW" "$DEST"; fi
+              environment:
+                NEW: "{{ _up_tmp.path }}/app"
+                DEST: "{{ upstream.dest }}"
+                PROGRAM: "{{ upstream.program }}"
+              changed_when: true
+
+          always:
+            - name: Upstream | {{ upstream_id }}, remove the temporary directory
+              ansible.builtin.file:
+                path: "{{ _up_tmp.path }}"
+                state: absent
+              when: _up_tmp.path is defined
+
+    - name: Upstream | {{ upstream_id }}, look again
+      ansible.builtin.stat:
+        path: "{{ upstream.dest }}/{{ upstream.program }}"
+      register: _up_program
+
+    - name: Upstream | {{ upstream_id }}, command and menu entry
+      when: _up_program.stat.exists
+      become_user: "{{ user_name }}"
+      block:
+        - name: Upstream | {{ upstream_id }}, directories
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: "0755"
+          loop: ["{{ user_home }}/.local/bin", "{{ user_home }}/.local/share/applications"]
+
+        # force: replaces the launcher script the vendor's own installer writes there
+        - name: Upstream | {{ upstream_id }}, ~/.local/bin/{{ upstream.program }}
+          ansible.builtin.file:
+            src: "{{ upstream.dest }}/{{ upstream.program }}"
+            dest: "{{ user_home }}/.local/bin/{{ upstream.program }}"
+            state: link
+            force: true
+
+        # Named after the window's app_id, so the dock matches the window to the entry
+        - name: Upstream | {{ upstream_id }}, menu entry
+          ansible.builtin.copy:
+            dest: "{{ user_home }}/.local/share/applications/{{ upstream.desktop.app_id }}.desktop"
+            content: |
+              [Desktop Entry]
+              Type=Application
+              Name={{ upstream.desktop.name }}
+              Comment={{ upstream.desktop.comment }}
+              Exec={{ upstream.dest }}/{{ upstream.program }}
+              Icon={{ upstream.dest }}/{{ upstream.desktop.icon }}
+              Terminal=false
+              Categories={{ upstream.desktop.categories }}
+              StartupWMClass={{ upstream.desktop.app_id }}
+            mode: "0644"
+
+    # Ubuntu: user namespaces for the sandbox of the Chromium inside, as roles/ai_tools does
+    - name: Upstream | {{ upstream_id }}, AppArmor profile for its sandbox
+      ansible.builtin.copy:
+        dest: "/etc/apparmor.d/alpi-{{ upstream_id }}"
+        content: |
+          # Managed by ALPI (roles/upstream): the app's Chromium sandbox needs user namespaces
+          abi <abi/4.0>,
+          include <tunables/global>
+
+          profile alpi-{{ upstream_id }} {{ upstream.dest }}/{{ upstream.userns_program }} flags=(unconfined) {
+            userns,
+
+            include if exists <local/alpi-{{ upstream_id }}>
+          }
+        mode: "0644"
+      register: _up_apparmor
+      when: _up_profile and _up_program.stat.exists
+
+    # Into the kernel where AppArmor runs, only parsed elsewhere (a container)
+    - name: Upstream | {{ upstream_id }}, load the AppArmor profile
+      ansible.builtin.shell: >-
+        if [ -d /sys/kernel/security/apparmor ]; then apparmor_parser -r /etc/apparmor.d/alpi-{{ upstream_id }};
+        else apparmor_parser -Q -K /etc/apparmor.d/alpi-{{ upstream_id }}; fi
+      changed_when: true
+      when: _up_apparmor is changed and not ansible_check_mode
+
+# The profile stays in the kernel until the next boot; it only covers a path that is gone
+- name: Upstream | {{ upstream_id }}, remove
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ upstream.dest }}"
+    - "{{ user_home }}/.local/bin/{{ upstream.program }}"
+    - "{{ user_home }}/.local/share/applications/{{ upstream.desktop.app_id }}.desktop"
+    - "/etc/apparmor.d/alpi-{{ upstream_id }}"
+  when: upstream_state == 'absent'

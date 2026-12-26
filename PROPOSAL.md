@@ -638,3 +638,20 @@ Terminal icons, Zellij and the Colab CLI (GitHub issues #5, #6 and #4):
 3. **`google-colab-cli`, optional**, through pipx like the other Python apps, not `uv tool`: one tool
    owns them all. It runs on every supported distro (Python 3.12 to 3.15). Its Antigravity plugin is
    left to the user (`agy plugin install`): it changes that tool's own configuration.
+
+## Decisions (2026-12-26), KiCad and ProtoFlow
+
+PCB design apps (GitHub issue #7), both optional, in the picker's "Electronics" group:
+
+1. **KiCad:** Fedora's package (10.0.9), Flathub elsewhere (10.0.9 too). EL has no package; Debian 13
+   and Ubuntu have 9.0.2, 7.0.11 (24.04) and 9.0.8 (26.04), and an older KiCad cannot open a newer
+   one's files, so a project would not move between the machines.
+2. **ProtoFlow, for the user, not in `/opt`:** the issue suggested `/opt` or `/usr/local/share`. The app
+   updates itself in its own directory and downloads an update as soon as it starts; with a read-only
+   directory that failed at every start (3.3.1, in containers). So `~/.local/share/protoflow`, the
+   vendor's own place, installed once and then left to the app, like the Antigravity IDE. Only that
+   first download is checked by ALPI (GitHub's digest); later ones are the vendor's.
+3. **What it is:** closed source, free, with paid AI plans; it can be used as a guest. Its releases
+   repository is from 2026-10-30. Hence off by default, with "closed source" in the picker.
+4. **`release_app` source type** for such apps. The `.tar.gz`, not the AppImage: no FUSE 2, and the
+   Chromium inside (3D view) has a fixed path for Ubuntu's AppArmor profile.

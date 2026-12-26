@@ -1,4 +1,5 @@
 ---
 # As in custom.yml: not installed (defaults otherwise), and the installed copies removed
 packages_skip: [google-roboto-fonts, tea, forgejo-cli, openlogi, google-chrome, nerd-fonts-symbols]
-packages_absent: [google-roboto-fonts, tea, forgejo-cli, openlogi, google-chrome, nerd-fonts-symbols]
+packages_absent: [google-roboto-fonts, tea, forgejo-cli, openlogi, google-chrome, nerd-fonts-symbols,
+                  protoflow]

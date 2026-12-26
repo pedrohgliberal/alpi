@@ -29,6 +29,14 @@
 # installed, then updated from that repository with the rest of the system. On RPM, 'key' (with
 # 'key_fingerprint') is imported first and the package's signature must verify against it.
 # packages_absent removes the package (the vendor's repository file stays).
+#
+# release_app: a graphical app that updates itself, for the user who runs the playbook: the .tar.gz
+# asset of the latest GitHub release, checked against GitHub's digest, its top directory as 'dest'
+# (the user's own, so the app can replace its files), 'program' linked in ~/.local/bin and a menu
+# entry from 'desktop'. Installed only when 'program' is missing. 'deps': the system libraries it
+# loads, per upstream_package_format. 'userns_program': the Chromium inside, which on Ubuntu gets
+# an AppArmor profile for its sandbox (ai_tools_apparmor_userns). packages_absent removes 'dest'
+# with what the app keeps in it. x86_64 assets.
 upstream_version_dir: /var/lib/alpi/upstream
 upstream_font_conf: "/etc/fonts/conf.d/61-alpi-{{ upstream_id }}.conf"
 
@@ -49,8 +57,9 @@ upstream_sources:
     dest: /usr/local/share/fonts/roboto
 
   # Icons for terminal programs (Neovim's LazyVim, prompts), which Fira Code, the terminals' font,
-  # lacks (issue #5). From upstream on every distro, so all get the same icons. Only the symbols: fontconfig takes from this
-  # font what Fira Code lacks, so the terminals' font stays. 'fallback' puts it ahead of other fonts
+  # lacks (issue #5). From upstream on every distro, so all get the same icons. Only the symbols:
+  # fontconfig takes from this font what Fira Code lacks, so the terminals' font stays. 'fallback'
+  # puts it ahead of other fonts
   # with icons at the same codes (FontAwesome 4, which packages pull in). The vendor's
   # 10-nerd-font-symbols.conf is left out (it changes 'monospace' and hundreds of families), and so
   # is the non-Mono family, whose icons are wider than a terminal cell.
@@ -120,3 +129,25 @@ upstream_sources:
     key: https://dl.google.com/linux/linux_signing_key.pub
     key_fingerprint: EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796
     package: google-chrome-stable
+  # ProtoFlow, PCB design with AI (issue #7). Closed source, free; it can be used as a guest. It
+  # updates itself inside its own directory (with a read-only one the update fails at every start,
+  # checked 2026-12-26 with 3.3.1), hence the user's. 'dest' is where the vendor's install-local.sh
+  # puts it. libEGL and libGLESv2 are opened at run time, so ldd does not list them. Needs glibc 2.35.
+  protoflow:
+    type: release_app
+    release_api: "https://api.github.com/repos/protoflow-ai/protoflow/releases/latest"
+    asset: '^ProtoFlow-[0-9.]+-Linux-x86_64[.]tar[.]gz$'
+    dest: "{{ user_home }}/.local/share/protoflow"
+    program: protoflow
+    userns_program: lib/cef/protoflow_webview
+    deps:
+      rpm: [gtk3, libsecret, nss, alsa-lib, cups-libs, mesa-libgbm, mesa-dri-drivers, libglvnd-glx,
+            libglvnd-egl, libglvnd-gles, pulseaudio-libs, libxkbcommon, libXcomposite]
+      deb: [libgtk-3-0t64, libsecret-1-0, libnss3, libasound2t64, libcups2t64, libgbm1, libgl1,
+            libegl1, libgles2, libpulse0, libxkbcommon0, libxcomposite1]
+    desktop:
+      app_id: com.fasteda.protoflow
+      name: ProtoFlow
+      comment: PCB design with AI
+      icon: data/flutter_assets/assets/icons/app_icon.png
+      categories: Development;Electronics;Engineering;

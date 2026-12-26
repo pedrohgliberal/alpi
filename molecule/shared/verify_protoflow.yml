@@ -1,0 +1,36 @@
+---
+# The real ProtoFlow (release_app), added in the scenario's custom.yml: every library it links to is
+# there, and so are the ones it opens at run time (libEGL, libGLESv2). It is not started: there is
+# no display. On Ubuntu its Chromium has the AppArmor profile.
+- name: Verify | ProtoFlow's libraries
+  ansible.builtin.shell:
+    cmd: |
+      set -e
+      cd {{ upstream_sources.protoflow.dest | quote }}
+      test -x protoflow && test -x lib/cef/protoflow_webview
+      test -s data/flutter_assets/assets/icons/app_icon.png
+      ldd protoflow lib/*.so lib/cef/libcef.so lib/cef/protoflow_webview 2>/dev/null | grep 'not found' || true
+      for lib in libEGL.so.1 libGLESv2.so.2; do ldconfig -p | grep -q "$lib" || echo "$lib"; done
+  register: _pf_libs
+  changed_when: false
+
+- name: Verify | None missing
+  ansible.builtin.assert:
+    that: _pf_libs.stdout == ''
+    fail_msg: "{{ _pf_libs.stdout_lines }}"
+    quiet: true
+
+- name: Verify | ProtoFlow's AppArmor profile
+  ansible.builtin.stat:
+    path: /etc/apparmor.d/alpi-protoflow
+  register: _pf_aa
+
+- name: Verify | On Ubuntu only
+  ansible.builtin.assert:
+    that: _pf_aa.stat.exists == (ansible_facts['distribution'] == 'Ubuntu')
+    quiet: true
+
+- name: Verify | Parse it
+  ansible.builtin.command: apparmor_parser -Q -K /etc/apparmor.d/alpi-protoflow
+  changed_when: false
+  when: _pf_aa.stat.exists

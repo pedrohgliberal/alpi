@@ -1,4 +1,7 @@
 ---
+# Optional apps, their names checked here (KiCad is too big to install in a test)
+packages_add: [kicad, protoflow]
+
 # Expected full resolved sets (verify.yml). Reviewed against AFPI 2.9 / AAPI 1.1 lists;
 # KDE, GNOME and all hardware are forced on in molecule.yml.
 _golden:
@@ -22,7 +25,7 @@ _golden:
   pipx: ["markitdown[all]", "notebooklm-py[browser]", pdf2docx]
   # From their releases (roles/upstream): the Gitea and Forgejo CLIs and OpenLogi everywhere, Roboto (not packaged for EL)
   upstream: [forgejo-cli, tea, roboto, nerd-fonts-symbols, google-chrome, openlogi]
-  extra: []
+  extra: [org.kicad.KiCad, protoflow]
   absent: []
   # KDE forced with KWin 6.6.4 (molecule.yml): ZapZap first (flatpak_overrides_common: ~/wks), the repository's KDE overrides, the cedilla layer
   # replacing Bitwarden's and adding Slack, Spotify and ZapZap; every app selected

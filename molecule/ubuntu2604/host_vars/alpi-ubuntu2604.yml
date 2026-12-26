@@ -1,4 +1,7 @@
 ---
+# Optional apps, their names checked here (KiCad is too big to install in a test)
+packages_add: [kicad, protoflow]
+
 # debian13's verify.yml: the distro's own sources file, its components after roles/repos (all four
 # were there), and packages that must have a candidate
 _apt_sources: ubuntu.sources
@@ -28,7 +31,7 @@ _golden:
   pipx: [uv, "markitdown[all]", "notebooklm-py[browser]", pdf2docx]
   # The Gitea and Forgejo CLIs and OpenLogi (its .rpm/.deb), from their releases everywhere (roles/upstream)
   upstream: [forgejo-cli, tea, nerd-fonts-symbols, google-chrome, openlogi]
-  extra: []
+  extra: [org.kicad.KiCad, protoflow]
   absent: []
   unavailable: [gstreamer1-plugins-bad-free-extras, vlc-plugins-freeworld, asusctl, supergfxctl, asusctl-rog-gui,
     mesa-va-drivers-freeworld]

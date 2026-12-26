@@ -166,6 +166,38 @@
           PY
         creates: /srv/alpi-up/openlogi-release-v2.0.0.json
 
+    # As ProtoFlow publishes it: one top directory whose name is not the app's, next to the AppImage
+    - name: Prepare | protoflow release JSON (v1.0.0 published, v2.0.0 kept for side_effect.yml)
+      ansible.builtin.shell:
+        cmd: |
+          python3 - <<'PY'
+          import hashlib, io, json, pathlib, tarfile
+          root = pathlib.Path("/srv/alpi-up")
+          url = "http://127.0.0.1:8766"
+          api = root / "repos/protoflow-ai/protoflow/releases"
+          api.mkdir(parents=True, exist_ok=True)
+          for version in ("1.0.0", "2.0.0"):
+              d = root / "dl/protoflow" / version
+              d.mkdir(parents=True, exist_ok=True)
+              name = f"ProtoFlow-{version}-Linux-x86_64.tar.gz"
+              with tarfile.open(d / name, "w:gz") as tar:
+                  for path, mode, data in (
+                          ("Protoflow/protoflow", 0o755, f"#!/bin/sh\necho 'protoflow {version}'\n"),
+                          ("Protoflow/lib/cef/protoflow_webview", 0o755, "#!/bin/sh\n"),
+                          ("Protoflow/icon.png", 0o644, "icon\n")):
+                      info = tarfile.TarInfo(path)
+                      info.size, info.mode, info.uid, info.gid = len(data), mode, 1234, 1234
+                      tar.addfile(info, io.BytesIO(data.encode()))
+              (d / name.replace(".tar.gz", ".AppImage")).write_text("not the archive\n")
+              assets = [{"name": n, "browser_download_url": f"{url}/dl/protoflow/{version}/{n}",
+                         "digest": "sha256:" + hashlib.sha256((d / n).read_bytes()).hexdigest()}
+                        for n in sorted(p.name for p in d.iterdir())]
+              (root / f"protoflow-release-{version}.json").write_text(
+                  json.dumps({"tag_name": f"v{version}", "assets": assets}))
+          (api / "latest").write_text((root / "protoflow-release-1.0.0.json").read_text())
+          PY
+        creates: /srv/alpi-up/protoflow-release-2.0.0.json
+
     # Google's fixed download URL: 1.0.0 now, 2.0.0 kept for side_effect.yml
     - name: Prepare | google-chrome-stable at its fixed URL
       ansible.builtin.shell:
@@ -218,6 +250,16 @@
         echo v0 > /usr/local/share/fonts/nerd-fonts-symbols/.version
         echo '<fontconfig/>' > /etc/fonts/conf.d/61-alpi-nerd-fonts-symbols.conf
       changed_when: true
+
+    - name: Prepare | ProtoFlow from an earlier run
+      ansible.builtin.shell: |
+        mkdir -p ~/.local/share/protoflow ~/.local/bin ~/.local/share/applications
+        printf '#!/bin/sh\n' > ~/.local/share/protoflow/protoflow
+        chmod 0755 ~/.local/share/protoflow/protoflow
+        ln -s ~/.local/share/protoflow/protoflow ~/.local/bin/protoflow
+        touch ~/.local/share/applications/com.fasteda.protoflow.desktop
+      changed_when: true
+      when: inventory_hostname == 'alpi-up-absent'
 
     - name: Prepare | Version directory
       ansible.builtin.file:

@@ -195,3 +195,52 @@
           - (_gc_run.stdout if _gc_run.rc == 0 else '') == _gc_expected[inventory_hostname].run
         fail_msg: "{{ _gc_query.stdout }} / {{ _gc_run.stdout }} {{ _gc_run.stderr | default('') }}"
         quiet: true
+
+- name: Verify | roles/upstream (protoflow, release_app)
+  hosts: all
+  vars:
+    _pf_installed: "{{ inventory_hostname == 'alpi-up-install' }}"
+    _pf_share: "{{ ansible_facts['env']['HOME'] }}/.local/share"
+    _pf_bin: "{{ ansible_facts['env']['HOME'] }}/.local/bin/protoflow"
+  tasks:
+    - name: Verify | The app, its command and its menu entry
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ _pf_share }}/protoflow/protoflow"
+        - "{{ _pf_share }}/protoflow/icon.png"
+        - "{{ _pf_share }}/applications/com.fasteda.protoflow.desktop"
+        - "{{ _pf_bin }}"
+      register: _pf_stat
+
+    # offline: nothing to install, and the run went on; absent: all of it removed
+    - name: Verify | There on install only, the user's own (not the archive's uid)
+      ansible.builtin.assert:
+        that:
+          - _pf_stat.results | map(attribute='stat.exists') | unique | list == [_pf_installed]
+          - not _pf_installed or _pf_stat.results | map(attribute='stat.uid') | unique | list == [ansible_facts['user_uid']]
+        fail_msg: "{{ _pf_stat.results | map(attribute='stat') | list | to_json }}"
+        quiet: true
+
+    - name: Verify | Nothing left of the download
+      ansible.builtin.find:
+        paths: "{{ _pf_share }}"
+        patterns: ".alpi-*"
+        file_type: any
+        hidden: true
+      register: _pf_left
+
+    - name: Verify | Run it, and read the menu entry
+      ansible.builtin.shell: "{{ _pf_bin }} && grep -E '^(Exec|Icon)=' {{ _pf_share }}/applications/com.fasteda.protoflow.desktop"
+      register: _pf_run
+      changed_when: false
+      when: _pf_installed
+
+    - name: Verify | 1.0.0 kept when 2.0.0 was published, no temporary directory, the entry points at it
+      ansible.builtin.assert:
+        that:
+          - _pf_left.matched == 0
+          - not _pf_installed or _pf_run.stdout_lines == ['protoflow 1.0.0', 'Exec=' ~ _pf_share ~ '/protoflow/protoflow',
+            'Icon=' ~ _pf_share ~ '/protoflow/icon.png']
+        fail_msg: "{{ _pf_run.stdout_lines | default([]) }} {{ _pf_left.files | map(attribute='path') | list }}"
+        quiet: true

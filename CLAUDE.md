@@ -295,7 +295,11 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   install rewrites) its own repository, which updates it from then on, so ALPI never defines that
   repository (a copy would flip back and forth and break idempotence). On RPM, `key` +
   `key_fingerprint` (`rpm_key`) first and `rpmkeys --checksig` must say "signatures OK" (an
-  unsigned package exits 0 too); a `.deb` is unsigned (HTTPS). Forge unreachable keeps what is
+  unsigned package exits 0 too); a `.deb` is unsigned (HTTPS). `release_app` (ProtoFlow,
+  PROPOSAL "Decisions (2026-12-26), KiCad and ProtoFlow"): a self-updating app's `.tar.gz` into the
+  user's own `dest`, only when its `program` is missing, with `deps` per package format, a link in
+  `~/.local/bin`, a menu entry and, on Ubuntu, an AppArmor profile for the Chromium inside
+  (`userns_program`). Forge unreachable keeps what is
   installed; `packages_absent` removes it. The release body is parsed whatever its Content-Type.
   Name check in `roles/packages/tasks/check.yml` (`alpi_upstream_missing`: a 404 or no matching
   asset or checksum asset fails, no answer only warns; `vendor_package`: a HEAD on its URL, 404
@@ -438,7 +442,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     AlmaLinux 10.2's release packages, from the vault, on the Alma instance: the stale `stream`
     variable, whatever the image's age),
     `shared/verify_terminal_tools.yml` (all personal and work scenarios): icons through fontconfig,
-    `zellij` and `colab` run,
+    `zellij` and `colab` run, and `shared/verify_protoflow.yml`: ProtoFlow's libraries are all there,
     `fedora44-personal`, `fedora45-personal` (the same settings and `verify.yml` on Fedora 45),
     `el10-work` (real installs, heaviest apps skipped, AlmaLinux's NVIDIA driver installed on a
     kernel its `prepare.yml` installs first (`kernel-core`, `kernel-modules`); a hybrid laptop:

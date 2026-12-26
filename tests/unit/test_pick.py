@@ -84,6 +84,17 @@ def test_terminal_icons_by_default_zellij_and_colab_optional(distro, major):
     assert rows["google-colab-cli"] == ("pipx google-colab-cli", False)
 
 
+@pytest.mark.parametrize("distro, major, kicad", [
+    ("Fedora", "44", "kicad"), ("Fedora", "45", "kicad"), ("AlmaLinux", "10", "flatpak org.kicad.KiCad"),
+    ("Debian", "13", "flatpak org.kicad.KiCad"), ("Ubuntu", "24", "flatpak org.kicad.KiCad"),
+    ("Ubuntu", "26", "flatpak org.kicad.KiCad")])
+def test_pcb_design_apps_optional(distro, major, kicad):
+    _, (_, packages) = real_choices(distro, major)
+    rows = {c.id: (c.detail, c.default) for c in packages}
+    assert rows["kicad"] == (kicad, False)
+    assert rows["protoflow"] == ("upstream protoflow", False)
+
+
 @pytest.mark.parametrize("xdg, shown, hidden", [
     ("KDE", "ktorrent", "gnome-tweaks"),
     ("ubuntu:GNOME", "gnome-tweaks", "ktorrent"),
@@ -482,6 +493,7 @@ UPSTREAM_FIELDS = {
     "release_binary": {"release_api", "asset", "dest"},
     "release_package": {"release_api", "asset", "package"},
     "vendor_package": {"url", "package"},
+    "release_app": {"release_api", "asset", "dest", "program", "deps", "desktop"},
 }
 
 
@@ -495,6 +507,9 @@ def test_every_upstream_source_has_its_type_fields():
             assert set(src["url"]) == {"rpm", "deb"}, sid
             assert all(u.startswith("https://") for u in src["url"].values()), sid
             assert ("key" in src) == ("key_fingerprint" in src), sid
+        if src["type"] == "release_app":
+            assert set(src["deps"]) == {"rpm", "deb"} and all(src["deps"].values()), sid
+            assert {"app_id", "name", "comment", "icon", "categories"} == set(src["desktop"]), sid
 
 
 def test_every_distro_has_a_family():

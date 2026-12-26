@@ -71,8 +71,12 @@ alpi_catalog:
   gh:            {all: gh, repo: gh-cli}
   openlogi:      {all: {upstream: openlogi}}       # Logitech devices; the vendor's .rpm/.deb
   inkscape:      {fedora: inkscape, el: {flatpak: org.inkscape.Inkscape}, deb: inkscape}
+  # Flathub on apt too: Debian and Ubuntu are a major version or more behind (7 to 9 against 10 on
+  # 2026-12-26), and an older KiCad cannot open a newer one's files
+  kicad:         {fedora: kicad, el: {flatpak: org.kicad.KiCad}, deb: {flatpak: org.kicad.KiCad}}
   # Fedora Workstation ships it; dropped from EL10, so a default there only (packages_os)
   libreoffice:   {fedora: libreoffice, el: {flatpak: org.libreoffice.LibreOffice}, deb: libreoffice}
+  protoflow:     {all: {upstream: protoflow}}      # updates itself, in the user's home
   steam:         {fedora: steam, el: ~, deb: steam-installer}
   telegram:      {fedora: telegram-desktop, el: {flatpak: org.telegram.desktop}, deb: {flatpak: org.telegram.desktop}}
   vscode:        {all: code, repo: code}
