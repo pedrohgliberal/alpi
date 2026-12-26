@@ -389,3 +389,7 @@ final wording; the VM checklist steps live in `tests/vm-checklist.md`).
   the file exists. `catalog` starts from 10.2's packages: it fails without the fix (the same Qt
   6.11 errors) and passes with it
   (`fix(repos): EPEL for the running AlmaLinux release, not CentOS Stream's`).
+- **2026-12-26** `v1.10.3` tagged on `ab4d40e`: EPEL for the running AlmaLinux release (`ab4d40e`).
+  The full run on `ab4d40e`'s code passed: pytest and all 24 scenarios, `catalog` included. Packages
+  already installed from EPEL 10.4 are replaced by hand: `docs/el10-epel-10.4-packages.md`, checked
+  on the work machine up to the preview (`docs(todo): v1.10.3 tagged; guide for EPEL 10.4 packages`).
