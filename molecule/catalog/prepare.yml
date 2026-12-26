@@ -1,0 +1,31 @@
+---
+- name: Prepare | Shared
+  ansible.builtin.import_playbook: ../shared/prepare.yml
+
+# A machine installed from AlmaLinux 10.2, whatever the image's age: its almalinux-repos ships the
+# dnf variable that sends EPEL to CentOS Stream's packages. roles/repos must update it before the
+# name checks, which fail on those packages. From AlmaLinux's archive (vault).
+- name: Prepare | AlmaLinux 10.2's repository package
+  hosts: alpi-catalog-el10
+  gather_facts: false
+  tasks:
+    - name: Prepare | Install 10.2's release packages
+      ansible.builtin.dnf:
+        name:
+          - "{{ _vault }}/almalinux-gpg-keys-10.2-21.el10.x86_64.rpm"
+          - "{{ _vault }}/almalinux-release-10.2-21.el10.x86_64.rpm"
+          - "{{ _vault }}/almalinux-repos-10.2-21.el10.x86_64.rpm"
+        state: present
+        allow_downgrade: true
+        disable_gpg_check: true
+      vars:
+        _vault: https://repo.almalinux.org/vault/10.2/BaseOS/x86_64/os/Packages
+
+    - name: Prepare | Look for the stale variable
+      ansible.builtin.stat:
+        path: /etc/dnf/vars/stream
+      register: _prepared_var
+
+    - name: Prepare | The stale variable is there
+      ansible.builtin.assert:
+        that: _prepared_var.stat.exists

@@ -383,3 +383,9 @@ final wording; the VM checklist steps live in `tests/vm-checklist.md`).
   run on `05e6dc1`'s code passed 23 of 24 scenarios; `catalog` fails on AlmaLinux 10 only, for the
   same Qt 6.11 packages (open in `TODO.md`, Maintenance). The user chose to tag despite it
   (`docs(todo): v1.10.2 tagged`).
+- **2026-12-26** EL10: EPEL's KDE packages resolve again. `almalinux-repos` 10.2 ships
+  `/etc/dnf/vars/stream`, which sends `epel.repo` to CentOS Stream's EPEL (`el10_4`, built with
+  Qt 6.11); 10.3-15 dropped the file. `roles/repos` updates that package before anything else while
+  the file exists. `catalog` starts from 10.2's packages: it fails without the fix (the same Qt
+  6.11 errors) and passes with it
+  (`fix(repos): EPEL for the running AlmaLinux release, not CentOS Stream's`).

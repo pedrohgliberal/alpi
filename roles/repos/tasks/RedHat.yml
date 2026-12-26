@@ -2,6 +2,23 @@
 # dnf (main.yml): one task per type, each looping over its repos, so the order matters only between
 # types: config/release packages first (CRB, EPEL, RPM Fusion), then repo files and COPRs.
 
+# Before EPEL is enabled or read: a stale dnf variable from the distro's own package can point it at
+# the wrong repository (repos_stale_var, group_vars/os_AlmaLinux_10). The updated package drops the
+# file, so this runs once.
+- name: Repos | Look for the stale dnf variable
+  ansible.builtin.stat:
+    path: "{{ repos_stale_var.path }}"
+  register: _stale_var
+  when: repos_stale_var is defined
+
+- name: Repos | Update the package that ships the stale dnf variable
+  ansible.builtin.dnf:
+    name: "{{ repos_stale_var.package }}"
+    state: latest
+  when:
+    - repos_stale_var is defined
+    - _stale_var.stat.exists
+
 # dnf-plugins-core (dnf4) / dnf5-plugins: config-manager, copr and needs-restarting
 - name: Repos | Install DNF plugins
   ansible.builtin.dnf:

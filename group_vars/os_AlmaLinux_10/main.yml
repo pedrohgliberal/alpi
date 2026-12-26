@@ -36,6 +36,13 @@ zsh_aliases_os:
 # DNF plugins (config-manager, copr, needs-restarting), installed first by roles/repos
 alpi_dnf_plugins: [dnf-plugins-core]
 
+# almalinux-repos 10.2 ships the dnf variable 'stream' (10-stream), with which epel.repo's
+# epel-$releasever${stream:+s} is CentOS Stream's EPEL: packages built for the next minor release,
+# which AlmaLinux cannot install yet (KDE's needed a newer Qt). 10.3-15 dropped the file.
+repos_stale_var:
+  path: /etc/dnf/vars/stream
+  package: almalinux-repos
+
 # CRB + EPEL before anything else: most desktop packages live in EPEL, and RPM Fusion for EL
 # depends on it.
 alpi_repos_always: [crb, epel, rpmfusion-free, rpmfusion-nonfree]

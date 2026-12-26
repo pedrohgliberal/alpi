@@ -81,6 +81,9 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   non-interactive dnf call fails on them.
   yum repository ids are the `.repo` file/section names: keep AFPI's and AAPI's (`brave-browser`,
   `code`, `gh-cli`, `virtualbox`), or a migrated machine gets each repository twice.
+  First of all, `repos_stale_var` (`group_vars/os_AlmaLinux_10`): while `/etc/dnf/vars/stream`
+  exists (shipped by `almalinux-repos` 10.2, dropped in 10.3-15), that package is updated, or
+  `epel.repo` takes CentOS Stream's EPEL, built for the next minor release.
   Definitions per family (`alpi_repos_family` in `group_vars/family_<os_family>/repos.yml`) plus
   the distro's `alpi_repos_os`; `tasks/<os_family>.yml`. apt (`Debian.yml`): Debian's own
   `apt_components` added to its sources in either format (`alpi_apt_components`, only the
@@ -428,7 +431,9 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   - Scenarios: `catalog` (Fedora 44 and 45 + Alma: repos + every name checked, nothing installed; the full
     resolved sets, and the host's `family_`/`os_` groups, compared with reviewed golden values in
     its `host_vars/`, via `shared/verify_resolution.yml`. Update those when the catalog or package lists change, after
-    reviewing the diff; also the AI tools' upstream URLs, `roles/ai_tools/tasks/check.yml`),
+    reviewing the diff; also the AI tools' upstream URLs, `roles/ai_tools/tasks/check.yml`; its `prepare.yml` puts
+    AlmaLinux 10.2's release packages, from the vault, on the Alma instance: the stale `stream`
+    variable, whatever the image's age),
     `fedora44-personal`, `fedora45-personal` (the same settings and `verify.yml` on Fedora 45),
     `el10-work` (real installs, heaviest apps skipped, AlmaLinux's NVIDIA driver installed on a
     kernel its `prepare.yml` installs first (`kernel-core`, `kernel-modules`); a hybrid laptop:

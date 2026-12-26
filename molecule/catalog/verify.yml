@@ -4,3 +4,16 @@
   tasks:
     - name: Verify | Resolution matches the reviewed golden sets
       ansible.builtin.include_tasks: ../shared/verify_resolution.yml
+
+- name: Verify | EPEL for this AlmaLinux release, not CentOS Stream's
+  hosts: alpi-catalog-el10
+  gather_facts: false
+  tasks:
+    - name: Verify | Look for the stale dnf variable
+      ansible.builtin.stat:
+        path: /etc/dnf/vars/stream
+      register: _epel_var
+
+    - name: Verify | roles/repos updated almalinux-repos, which drops it
+      ansible.builtin.assert:
+        that: not _epel_var.stat.exists
