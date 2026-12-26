@@ -7,8 +7,7 @@ than `el10_3`, so the packages stay until they are replaced by hand, as below.
 
 For AlmaLinux 10.3 only. On 10.4, `el10_4` packages are the right ones.
 
-Checked on 2026-12-26 on the work machine (KDE, 268 packages) up to the preview (step 3). Not yet
-run for real: update this line once it has been.
+Run on 2026-12-26 on two AlmaLinux 10.3 KDE machines (268 and 269 packages), both fixed.
 
 ## 1. Check the cause is gone
 
@@ -48,7 +47,7 @@ grep -nE 'Problem|Removing|^Install |^Upgrade |^Downgrade |^Remove ' ~/sync.txt
 - there is no `Problem`, `Removing` or `Remove` line;
 - the kernel and the NVIDIA driver are not in the list.
 
-On the work machine: 268 downgrades, 1 install (`perl-Pod-Html`), no removals, 533 MB. Of those, 263
+On the first machine: 268 downgrades, 1 install (`perl-Pod-Html`), no removals, 533 MB. Of those, 263
 keep the same version and build number. These go back: `uv`, `intel-vpl-gpu-rt`, `perltidy`,
 `libwmf-lite`, `libmodplug`.
 
