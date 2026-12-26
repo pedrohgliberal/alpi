@@ -5,6 +5,9 @@
     - name: Verify | Installed
       ansible.builtin.include_tasks: ../shared/verify_installed.yml
 
+    - name: Verify | Terminal icons, zellij and colab
+      ansible.builtin.include_tasks: ../shared/verify_terminal_tools.yml
+
     - name: Verify | Steam, ASUS (forced) and ClamAV features are on
       ansible.builtin.assert:
         that: alpi_feature.steam and alpi_feature.asus and alpi_feature.clamav

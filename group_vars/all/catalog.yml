@@ -50,6 +50,7 @@ alpi_catalog:
   uv:            {rpm: uv, deb: {pipx: uv}}
   vim:           {fedora: vim, el: vim-enhanced, deb: vim}
   wl-clipboard:  {all: wl-clipboard}                   # EPEL on EL; Ubuntu's universe
+  zellij:        {all: {upstream: zellij}}
   zsh:           {all: zsh}
 
   # --- Security ---
@@ -85,6 +86,7 @@ alpi_catalog:
                   ubuntu: {native: [virtualbox-7.2, linux-headers-generic, gcc, make], repo: virtualbox}}
 
   # --- Python apps (pipx, for the user; roles/pipx) ---
+  google-colab-cli:    {all: {pipx: google-colab-cli}}          # colab; needs Python 3.12+
   markitdown:          {all: {pipx: "markitdown[all]"}}         # documents to Markdown
   notebooklm-py:       {all: {pipx: "notebooklm-py[browser]"}}  # + Playwright and Chromium (roles/pipx)
   pdf2docx:            {all: {pipx: pdf2docx}}
@@ -119,6 +121,7 @@ alpi_catalog:
   # --- Fonts ---
   fira-code-fonts:     {rpm: fira-code-fonts, deb: fonts-firacode}           # EPEL on EL
   google-roboto-fonts: {fedora: google-roboto-fonts, el: {upstream: roboto}, deb: fonts-roboto}  # not packaged for EL
+  nerd-fonts-symbols:  {all: {upstream: nerd-fonts-symbols}}   # icons Fira Code lacks
 
   # --- Multimedia codecs (RPM Fusion) ---
   ffmpeg:              {all: ffmpeg, swap: true}         # replaces ffmpeg-free

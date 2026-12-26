@@ -7,6 +7,8 @@
 # (a regex), checked against the digest GitHub publishes for it; the archive members matching
 # 'files' go flat into 'dest'. Replaced wholesale when the release tag differs from the one
 # recorded in <dest>/.version. If GitHub cannot be reached, what is installed stays.
+# Optional 'fallback' ({for, family}): a fontconfig rule (upstream_font_conf) that makes 'family'
+# the first choice for the characters the font 'for' lacks.
 #
 # release_binary: one program from the latest release on GitHub, Gitea or Forgejo (release_api;
 # their APIs share GitHub's shape), the asset matching 'asset', checked against GitHub's digest
@@ -28,6 +30,7 @@
 # 'key_fingerprint') is imported first and the package's signature must verify against it.
 # packages_absent removes the package (the vendor's repository file stays).
 upstream_version_dir: /var/lib/alpi/upstream
+upstream_font_conf: "/etc/fonts/conf.d/61-alpi-{{ upstream_id }}.conf"
 
 # Optional GitHub token for the release queries (ALPI_GITHUB_TOKEN in the environment of
 # ansible-playbook): GitHub allows 60 unauthenticated API calls an hour per address, 5000 with a
@@ -44,6 +47,20 @@ upstream_sources:
     asset: '[.]zip$'
     files: "hinted/static/*.ttf"
     dest: /usr/local/share/fonts/roboto
+
+  # Icons for terminal programs (Neovim's LazyVim, prompts), which Fira Code, the terminals' font,
+  # lacks (issue #5). From upstream on every distro, so all get the same icons. Only the symbols: fontconfig takes from this
+  # font what Fira Code lacks, so the terminals' font stays. 'fallback' puts it ahead of other fonts
+  # with icons at the same codes (FontAwesome 4, which packages pull in). The vendor's
+  # 10-nerd-font-symbols.conf is left out (it changes 'monospace' and hundreds of families), and so
+  # is the non-Mono family, whose icons are wider than a terminal cell.
+  nerd-fonts-symbols:
+    type: github_fonts
+    release_api: "https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest"
+    asset: '^NerdFontsSymbolsOnly[.]zip$'
+    files: "SymbolsNerdFontMono-*.ttf"
+    dest: /usr/local/share/fonts/nerd-fonts-symbols
+    fallback: {for: Fira Code, family: Symbols Nerd Font Mono}
 
   # Gitea's CLI (works with Forgejo too). Debian 13 and Ubuntu 26.04 package it as tea-cli, years
   # behind (0.9.2 and 0.11.1 against 0.16.0 on 2026-10-28), so it comes from upstream everywhere.
@@ -71,6 +88,14 @@ upstream_sources:
     asset: '^fastfetch-linux-amd64[.]tar[.]gz$'
     member: fastfetch-linux-amd64/usr/bin/fastfetch
     dest: /usr/local/bin/fastfetch
+  # Zellij, a terminal multiplexer (issue #6). The static musl build, with the web client. Its
+  # .sha256sum is the program's, not the archive's, so GitHub's digest is the check.
+  zellij:
+    type: release_binary
+    release_api: "https://api.github.com/repos/zellij-org/zellij/releases/latest"
+    asset: '^zellij-x86_64-unknown-linux-musl[.]tar[.]gz$'
+    member: zellij
+    dest: /usr/local/bin/zellij
   # Logitech mouse and keyboard settings (buttons, DPI, SmartShift over HID++), an alternative to
   # Logi Options+, which has no Linux version. No distro, COPR or PPA packages it (checked
   # 2026-11-07); the vendor's .rpm (unsigned, so dnf skips its GPG check: the digest is the

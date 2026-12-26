@@ -621,3 +621,20 @@ Fixed DNS servers (GitHub issue #3), the optional `dns` feature (off by default)
    feature is off): `alpi-dns [<connection>]`, `alpi-dns --off [<connection>]`, the connection in
    use when none is named. ALPI never runs it. It does not edit ALPI's files: to have ALPI's runs
    keep a connection, run `./pick.py` while connected to it.
+
+## Decisions (2026-12-26)
+
+Terminal icons, Zellij and the Colab CLI (GitHub issues #5, #6 and #4):
+
+1. **Symbols font, a default** (`nerd-fonts-symbols`, from the Nerd Fonts release): only
+   `Symbols Nerd Font Mono`. Fira Code stays the terminals' font and fontconfig takes the icons it
+   lacks from the symbols font. A rule for Fira Code alone (`/etc/fonts/conf.d/61-alpi-nerd-fonts-symbols.conf`)
+   puts it ahead of FontAwesome 4, which other packages pull in and which won for the codes both have
+   (seen on Ubuntu 26.04; the same on Fedora 45, AlmaLinux 10 and Debian 13 with it installed).
+   Dropped: a patched Fira Code (another terminal font to keep in step, with the profiles) and the
+   vendor's fontconfig file (it touches `monospace` and hundreds of families).
+2. **Zellij, optional**, next to tmux (a default): the static musl build, checked against GitHub's
+   digest. The release's `.sha256sum` is the program's hash, not the archive's.
+3. **`google-colab-cli`, optional**, through pipx like the other Python apps, not `uv tool`: one tool
+   owns them all. It runs on every supported distro (Python 3.12 to 3.15). Its Antigravity plugin is
+   left to the user (`agy plugin install`): it changes that tool's own configuration.

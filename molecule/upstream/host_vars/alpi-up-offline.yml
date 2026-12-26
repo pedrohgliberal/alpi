@@ -1,4 +1,6 @@
 ---
+# No stand-in for it: the personal scenarios install the real one
+packages_skip: [nerd-fonts-symbols]
 # Nothing listens on port 9: the forges "unreachable"
 upstream_sources:
   roboto:

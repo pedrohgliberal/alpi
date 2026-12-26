@@ -5,6 +5,9 @@
     - name: Verify | Installed
       ansible.builtin.include_tasks: ../shared/verify_installed.yml
 
+    - name: Verify | Terminal icons, zellij and colab
+      ansible.builtin.include_tasks: ../shared/verify_terminal_tools.yml
+
     # Debian 13's ansible-core 2.19, Ubuntu 26.04's 2.20: what bootstrap.sh installs there
     - name: Verify | Same resolution with the distro's own ansible-core
       ansible.builtin.include_tasks: ../shared/verify_native_controller.yml

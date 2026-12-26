@@ -62,6 +62,21 @@
         quiet: true
       when: inventory_hostname == 'alpi-up-absent'
 
+- name: Verify | roles/upstream (the symbols font removed with its fontconfig rule)
+  hosts: alpi-up-absent
+  gather_facts: false
+  tasks:
+    - name: Verify | Look for the symbols font and its rule
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: [/usr/local/share/fonts/nerd-fonts-symbols, /etc/fonts/conf.d/61-alpi-nerd-fonts-symbols.conf]
+      register: _symbols_stat
+
+    - name: Verify | Both gone
+      ansible.builtin.assert:
+        that: _symbols_stat.results | selectattr('stat.exists') | list | length == 0
+        quiet: true
+
 - name: Verify | roles/upstream (tea and fj, release_binary)
   hosts: all
   gather_facts: false

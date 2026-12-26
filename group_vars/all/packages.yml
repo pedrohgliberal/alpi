@@ -36,6 +36,7 @@ packages_base:
   # Fonts
   - fira-code-fonts
   - google-roboto-fonts
+  - nerd-fonts-symbols
   # Multimedia codecs (@multimedia is in packages_os on Fedora)
   - ffmpeg
   - gstreamer1-plugins-bad-free-extras

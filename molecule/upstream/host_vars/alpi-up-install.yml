@@ -1,4 +1,6 @@
 ---
+# No stand-in for it: the personal scenarios install the real one
+packages_skip: [nerd-fonts-symbols]
 # The stand-in forges (prepare.yml); the rest as in group_vars/all/upstream.yml
 upstream_sources:
   roboto:

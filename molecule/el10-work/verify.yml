@@ -5,6 +5,9 @@
     - name: Verify | Installed
       ansible.builtin.include_tasks: ../shared/verify_installed.yml
 
+    - name: Verify | Terminal icons, zellij and colab
+      ansible.builtin.include_tasks: ../shared/verify_terminal_tools.yml
+
     - name: Verify | Steam stays out (feature off in selection.yml, and unavailable on EL even when added)
       ansible.builtin.assert:
         that:

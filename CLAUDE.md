@@ -270,7 +270,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   `picker_descriptions` (`group_vars/all/picker.yml`). `tasks/check.yml` (run by `catalog`) checks the upstream URLs without
   downloading. The alias is `antigravity-ide` because `agy install` deletes `alias antigravity=`.
 - `roles/upstream` (after `packages`): catalog values `{upstream: <source id>}` (Roboto on EL,
-  `tea` and `forgejo-cli` everywhere: PROPOSAL "Decisions (2026-10-28)"), sources in
+  `tea`, `forgejo-cli`, `nerd-fonts-symbols` and, optional, `zellij` everywhere: PROPOSAL "Decisions
+  (2026-10-28)" and "(2026-12-26)"), sources in
   `group_vars/all/upstream.yml` (`upstream_sources`, each with a `type` handled by
   `tasks/<type>.yml`; an undefined id stops the run in `resolve.yml`). Release queries send
   `alpi_release_headers` (`upstream_github_token`, from `ALPI_GITHUB_TOKEN`, as a Bearer header to
@@ -278,6 +279,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   `tests/run.sh` exports it from `gh auth token`, never printed). Latest release on GitHub,
   Gitea or Forgejo (same API shape), asset by regex (`alpi_github_release`: asset + GitHub's
   `sha256:` digest for get_url, or `sha256:<url>` of the asset matching `checksum_asset`).
+  `fallback` on a `github_fonts` source writes `upstream_font_conf` (the symbols font first for what
+  Fira Code lacks). The checksum file must be the archive's: Zellij publishes the program's.
   `github_fonts`: the members matching `files` flat into `dest`, replaced wholesale when the tag
   differs from `<dest>/.version`. `release_binary`: one program into `dest` (`/usr/local/bin`,
   root 0755), unpacked by the asset's name (`.tar.gz`: its `member`; `.xz`: decompressed, with
@@ -434,6 +437,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     reviewing the diff; also the AI tools' upstream URLs, `roles/ai_tools/tasks/check.yml`; its `prepare.yml` puts
     AlmaLinux 10.2's release packages, from the vault, on the Alma instance: the stale `stream`
     variable, whatever the image's age),
+    `shared/verify_terminal_tools.yml` (all personal and work scenarios): icons through fontconfig,
+    `zellij` and `colab` run,
     `fedora44-personal`, `fedora45-personal` (the same settings and `verify.yml` on Fedora 45),
     `el10-work` (real installs, heaviest apps skipped, AlmaLinux's NVIDIA driver installed on a
     kernel its `prepare.yml` installs first (`kernel-core`, `kernel-modules`); a hybrid laptop:

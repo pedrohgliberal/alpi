@@ -212,6 +212,13 @@
       loop_control:
         label: "{{ item.name }}"
 
+    - name: Prepare | The symbols font and its fontconfig rule, from an earlier run
+      ansible.builtin.shell: |
+        mkdir -p /usr/local/share/fonts/nerd-fonts-symbols /etc/fonts/conf.d
+        echo v0 > /usr/local/share/fonts/nerd-fonts-symbols/.version
+        echo '<fontconfig/>' > /etc/fonts/conf.d/61-alpi-nerd-fonts-symbols.conf
+      changed_when: true
+
     - name: Prepare | Version directory
       ansible.builtin.file:
         path: /var/lib/alpi/upstream

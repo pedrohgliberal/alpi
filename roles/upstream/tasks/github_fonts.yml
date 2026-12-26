@@ -139,9 +139,33 @@
                     state: absent
                   when: _up_tmp.path is defined
 
+    # On every run, not only with a new release: a machine that already has the font gets it too.
+    # Not without the font (GitHub unreachable on the first run, --check).
+    - name: Upstream | {{ upstream_id }}, look for the font
+      ansible.builtin.stat:
+        path: "{{ upstream.dest }}/.version"
+      register: _up_font_there
+      when: upstream.fallback is defined
+
+    - name: Upstream | {{ upstream_id }}, fontconfig fallback
+      ansible.builtin.template:
+        src: font-fallback.conf.j2
+        dest: "{{ upstream_font_conf }}"
+        owner: root
+        group: root
+        mode: "0644"
+      when:
+        - upstream.fallback is defined
+        - _up_font_there.stat.exists
+
 - name: Upstream | {{ upstream_id }}, remove
   when: upstream_state == 'absent'
   block:
+    - name: Upstream | {{ upstream_id }}, remove the fontconfig fallback
+      ansible.builtin.file:
+        path: "{{ upstream_font_conf }}"
+        state: absent
+
     - name: Upstream | {{ upstream_id }}, remove the fonts
       ansible.builtin.file:
         path: "{{ upstream.dest }}"

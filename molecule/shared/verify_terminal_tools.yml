@@ -1,0 +1,52 @@
+---
+# The terminals' icons (nerd-fonts-symbols), zellij and colab as installed: fontconfig must take the
+# icons Fira Code lacks from the symbols font, and leave text to Fira Code and 'monospace' alone.
+- name: Verify | Ask fontconfig for icons and text
+  ansible.builtin.command:
+    argv: [fc-match, "{{ item }}", family]
+  loop: ["Fira Code:charset=f07b", "Fira Code:charset=e7a8", "Fira Code:charset=f0214",
+         "Fira Code", monospace]
+  register: _term_fonts
+  changed_when: false
+
+- name: Verify | Icons from the symbols font, text from Fira Code
+  ansible.builtin.assert:
+    that:
+      - _term_families[:3] | unique | list == ['Symbols Nerd Font Mono']
+      - _term_families[3] is match('Fira Code')
+      - _term_families[4] is not search('Symbols')
+    fail_msg: "{{ _term_families }}"
+    quiet: true
+  vars:
+    _term_families: "{{ _term_fonts.results | map(attribute='stdout') | list }}"
+
+# Not only by luck: right after Fira Code, ahead of any other font with icons at the same codes
+# (FontAwesome 4), whether or not one is installed here. Qt (Konsole) reads this order.
+- name: Verify | Ask fontconfig for Fira Code's fallbacks
+  ansible.builtin.command:
+    argv: [fc-match, -s, Fira Code, family]
+  register: _term_order
+  changed_when: false
+
+- name: Verify | The symbols font is the first one
+  ansible.builtin.assert:
+    that: (_term_order.stdout_lines | reject('match', 'Fira Code') | first) == 'Symbols Nerd Font Mono'
+    fail_msg: "{{ _term_order.stdout_lines[:5] }}"
+    quiet: true
+
+- name: Verify | Run zellij and colab
+  ansible.builtin.command:
+    argv: "{{ item }}"
+  loop:
+    - [/usr/local/bin/zellij, --version]
+    - ["{{ user_home }}/.local/bin/colab", version]
+  register: _term_run
+  changed_when: false
+
+- name: Verify | They print their versions
+  ansible.builtin.assert:
+    that:
+      - _term_run.results[0].stdout is match('zellij [0-9]')
+      - "_term_run.results[1].stdout is search('Version: [0-9]')"
+    fail_msg: "{{ _term_run.results | map(attribute='stdout') | list }}"
+    quiet: true

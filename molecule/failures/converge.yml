@@ -76,7 +76,7 @@
         upstream_sources: {}
         # Each id on its own: resolve.yml lists them through difference, which keeps no order
         expect: ["Catalog bug, upstream sources with no definition", "roboto", "tea", "forgejo-cli",
-                 "openlogi", "google-chrome"]
+                 "openlogi", "google-chrome", "nerd-fonts-symbols"]
       # The real releases, Roboto's (GitHub) asked for an asset it does not have, tea's (Gitea)
       # for a checksum file it does not have, OpenLogi's (GitHub, release_package) for its
       # .rpm under a suffix it does not have, Google Chrome's (vendor_package) at a URL that answers
@@ -91,6 +91,13 @@
             asset: '[.]alpi-nope$'
             files: "hinted/static/*.ttf"
             dest: /usr/local/share/fonts/roboto
+          # As in group_vars/all/upstream.yml: found, so not in the message
+          nerd-fonts-symbols:
+            type: github_fonts
+            release_api: "https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest"
+            asset: '^NerdFontsSymbolsOnly[.]zip$'
+            files: "SymbolsNerdFontMono-*.ttf"
+            dest: /usr/local/share/fonts/nerd-fonts-symbols
           tea:
             type: release_binary
             release_api: "https://gitea.com/api/v1/repos/gitea/tea/releases/latest"

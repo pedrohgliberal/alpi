@@ -8,7 +8,7 @@
 picker_groups:
   - title: System tools
     ids: [7zip, btop, curl, fastfetch, hwinfo, lm-sensors, nvtop, openlogi, testdisk, tmux, tuptime,
-          unrar, unzip, vim, neovim, ripgrep, fd-find, wl-clipboard, zsh]
+          unrar, unzip, vim, neovim, ripgrep, fd-find, wl-clipboard, zellij, zsh]
   - title: Security
     ids: [clamav, chkrootkit, lynis, rkhunter, unhide]
   - title: Internet & chat
@@ -19,8 +19,8 @@ picker_groups:
     ids: [inkscape, drawy, imagemagick, potrace, argyllcms, displaycal, gpu-screen-recorder,
           spotify]
   - title: Development
-    ids: [git, gh, tea, forgejo-cli, vscode, nodejs, python3-pip, pipx, uv, shellcheck, claude_code,
-          antigravity_cli, antigravity_ide]
+    ids: [git, gh, tea, forgejo-cli, vscode, nodejs, python3-pip, pipx, uv, shellcheck, google-colab-cli,
+          claude_code, antigravity_cli, antigravity_ide]
   - title: Gaming & virtualization
     ids: [steam, virtualbox]
   # Only the running desktop's ids are listed
@@ -28,7 +28,7 @@ picker_groups:
     ids: [extension-manager, flatseal, fragments, gnome-tweaks, video-downloader,
           gtk3-theme-breeze, kde-gtk-config, kpat, ktorrent, media-downloader, plasma-sdk]
   - title: Fonts & codecs
-    ids: [fira-code-fonts, google-roboto-fonts, ffmpeg, multimedia,
+    ids: [fira-code-fonts, google-roboto-fonts, nerd-fonts-symbols, ffmpeg, multimedia,
           gstreamer1-plugins-bad-free-extras, gstreamer1-plugins-bad-freeworld,
           gstreamer1-plugins-ugly, gstreamer1-plugin-libav, vlc-plugins-freeworld,
           libheif-freeworld]
@@ -53,6 +53,7 @@ picker_descriptions:
   ripgrep: Fast recursive search (rg)
   fd-find: Fast file finder (fd)
   wl-clipboard: Wayland clipboard from the terminal (wl-copy, wl-paste)
+  zellij: Zellij, terminal multiplexer with panes and tabs
   zsh: Z shell, with Oh My Zsh
   # Security
   clamav: ClamAV antivirus, with signature updates
@@ -97,6 +98,7 @@ picker_descriptions:
   pipx: pipx, Python apps in their own environments
   uv: uv, Python package and project manager
   shellcheck: Shell script linter
+  google-colab-cli: Google Colab from the terminal (colab)
   claude_code: Claude Code CLI (native installer, ~/.local/bin/claude)
   antigravity_cli: Antigravity CLI (native installer, ~/.local/bin/agy)
   antigravity_ide: Antigravity IDE (AppImage in ~/wks/tools/antigravity, menu entry)
@@ -119,6 +121,7 @@ picker_descriptions:
   # Fonts & codecs
   fira-code-fonts: Fira Code font
   google-roboto-fonts: Roboto font
+  nerd-fonts-symbols: Nerd Fonts icons for the terminal (Neovim, prompts)
   ffmpeg: FFmpeg, full codecs (replaces ffmpeg-free)
   multimedia: RPM Fusion multimedia group
   gstreamer1-plugins-bad-free-extras: GStreamer extra plugins

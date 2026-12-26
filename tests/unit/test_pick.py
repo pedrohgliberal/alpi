@@ -74,6 +74,16 @@ def test_forge_clis_come_from_upstream_everywhere(distro, major):
     assert rows["forgejo-cli"] == ("upstream forgejo-cli", True)
 
 
+@pytest.mark.parametrize("distro, major", [("Fedora", "44"), ("Fedora", "45"), ("AlmaLinux", "10"),
+                                           ("Debian", "13"), ("Ubuntu", "24"), ("Ubuntu", "26")])
+def test_terminal_icons_by_default_zellij_and_colab_optional(distro, major):
+    _, (_, packages) = real_choices(distro, major)
+    rows = {c.id: (c.detail, c.default) for c in packages}
+    assert rows["nerd-fonts-symbols"] == ("upstream nerd-fonts-symbols", True)
+    assert rows["zellij"] == ("upstream zellij", False)
+    assert rows["google-colab-cli"] == ("pipx google-colab-cli", False)
+
+
 @pytest.mark.parametrize("xdg, shown, hidden", [
     ("KDE", "ktorrent", "gnome-tweaks"),
     ("ubuntu:GNOME", "gnome-tweaks", "ktorrent"),
