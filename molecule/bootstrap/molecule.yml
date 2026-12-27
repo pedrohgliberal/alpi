@@ -6,6 +6,7 @@
 #   alpi-bootstrap-fedora44, alpi-bootstrap-debian13, alpi-bootstrap-ubuntu2604,
 #   alpi-bootstrap-ubuntu2404:   the whole flow (dnf; apt with the distro's own ansible-core,
 #                                2.16 on Ubuntu 24.04: community.general 11.x)
+#                                Then without Galaxy: the collection from GitHub, or a clear stop
 #   alpi-bootstrap-debian13-nosudo: sudo removed (a root password set at install): the script stops
 #                                before installing anything and prints the su - command
 platforms:

@@ -54,14 +54,51 @@ esac
 
 # 2. Collections, pinned to what the installed ansible-core supports:
 #    community.general 12.x needs ansible-core 2.17+, and EL10 ships 2.16.
+#    cg_fallback: the release taken from GitHub when Galaxy is down (it was for hours on
+#    2026-12-26 and 27).
 core_version=$(python3 -c 'from ansible.release import __version__ as v; print(v)')
 if python3 -c 'import sys; v = tuple(map(int, sys.argv[1].split(".")[:2])); sys.exit(0 if v >= (2, 17) else 1)' "$core_version"; then
     cg_spec='community.general'
+    cg_fallback='14.0.1'
 else
     cg_spec='community.general:>=11.0.0,<12.0.0'
+    cg_fallback='11.4.10'
 fi
+
+# Installs community.general $1 from its source on GitHub, without Galaxy. --no-deps: its one
+# dependency would come from Galaxy, and only inventory plugins ALPI does not use need it.
+# python3 downloads: Debian and Ubuntu may have neither curl nor git.
+install_cg_from_github() {
+    local tmp rc=0
+    tmp=$(mktemp -d)
+    { python3 -c 'import shutil, sys, urllib.request
+try:
+    with urllib.request.urlopen(sys.argv[1], timeout=60) as r, open(sys.argv[2], "wb") as f:
+        shutil.copyfileobj(r, f)
+except OSError as e:
+    sys.exit(f"{sys.argv[1]}: {e}")' \
+        "https://github.com/ansible-collections/community.general/archive/refs/tags/$1.tar.gz" "$tmp/cg.tar.gz" &&
+        mkdir "$tmp/cg" &&
+        tar -xzf "$tmp/cg.tar.gz" -C "$tmp/cg" --strip-components=1 &&
+        ansible-galaxy collection install --no-deps "$tmp/cg/"; } || rc=1
+    rm -rf "$tmp"
+    return "$rc"
+}
+
+# With a suitable version installed, ansible-galaxy does not contact Galaxy. The time limit: Galaxy
+# has also hung instead of failing.
 prompt "Installing ${cg_spec} for ansible-core ${core_version}..."
-ansible-galaxy collection install "$cg_spec"
+if ! timeout 300 ansible-galaxy collection install "$cg_spec"; then
+    warn "Ansible Galaxy (galaxy.ansible.com) did not deliver the collection; it may be down."
+    prompt "Installing community.general ${cg_fallback} from GitHub instead..."
+    if ! install_cg_from_github "$cg_fallback"; then
+        error "Could not install community.general from Ansible Galaxy or from GitHub."
+        echo "      The playbook needs it. Check the network connection, or wait if both sites are"
+        echo "      down, then run ./bootstrap.sh again: it is safe to repeat."
+        exit 1
+    fi
+    success "community.general ${cg_fallback} installed from GitHub."
+fi
 
 # 3. Machine settings. Answers go to host_vars/127.0.0.1/bootstrap.yml (git-ignored), rewritten
 #    with PyYAML so names with quotes survive; other keys in it are kept. Hand-written settings

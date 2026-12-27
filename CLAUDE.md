@@ -371,6 +371,11 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   `bootstrap.yml`; validated in `env_setup.yml`).
 - Golden test: `ansible-playbook site.yml --tags resolve` only resolves and prints the sets.
 
+- `bootstrap.sh` takes `community.general` from its GitHub source when Ansible Galaxy fails or hangs
+  (down for hours on 2026-12-26 and 27): `cg_fallback`, one pinned release per ansible-core line,
+  next to `cg_spec`. Raise both pins now and then (the newest 11.x for ansible-core 2.16).
+  `molecule/bootstrap` runs it with Galaxy unreachable, and with GitHub unreachable too.
+
 ## Git
 
 - Start with `git fetch` + `git pull --ff-only`: the user also commits from other machines.

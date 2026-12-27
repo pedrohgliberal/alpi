@@ -4,6 +4,8 @@
 # minutes several times). Unpacking the tarball is what 'ansible-galaxy collection install' does;
 # a later 'ansible-galaxy collection install <name>' (bootstrap.sh) then answers "Nothing to do"
 # without contacting Galaxy. Var: _collections_spec, e.g. 'community.general:>=11.0.0,<12.0.0'.
+# Hosts of one scenario may ask for different versions, so the controller's steps run for each
+# host, one at a time (not run_once: every host would get the first one's version).
 # Refresh: delete ~/.cache/alpi-molecule/collections.
 - name: Collections | Set the cache directory
   ansible.builtin.set_fact:
@@ -15,7 +17,7 @@
     argv: [ansible-galaxy, collection, download, "{{ _collections_spec }}", -p, "{{ _collections_dir }}"]
     creates: "{{ _collections_dir }}/requirements.yml"
   delegate_to: localhost
-  run_once: true
+  throttle: 1
   become: false
 
 - name: Collections | List the downloaded tarballs
@@ -23,7 +25,7 @@
     paths: "{{ _collections_dir }}"
     patterns: "*.tar.gz"
   delegate_to: localhost
-  run_once: true
+  throttle: 1
   become: false
   register: _collection_tarballs
 

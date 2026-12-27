@@ -40,11 +40,12 @@
       loop: [bootstrap.sh, pick.py, filter_plugins, site.yml, group_vars, custom.yml.example, inventory.ini, ansible.cfg]
 
     # bootstrap.sh still runs its 'ansible-galaxy collection install'; with the collection in place
-    # it answers "Nothing to do" without contacting Galaxy.
+    # it answers "Nothing to do" without contacting Galaxy. Ubuntu 24.04's ansible-core 2.16 gets
+    # 11.x, the version bootstrap.sh asks for there: any other is downloaded again.
     - name: Bootstrap | Install community.general from the controller's cache
       ansible.builtin.include_tasks: ../shared/collections.yml
       vars:
-        _collections_spec: community.general
+        _collections_spec: "{{ 'community.general:>=11.0.0,<12.0.0' if 'ubuntu2404' in inventory_hostname else 'community.general' }}"
 
     - name: Bootstrap | Check for settings from an earlier run
       ansible.builtin.stat:
@@ -112,6 +113,71 @@
           - "'Settings saved to' in _run2.stdout"
           - "'2 skipped, features changed: steam=False; zsh aliases changed: clean-cache=False' in _run2.stdout"
         fail_msg: "{{ _run2.stdout }}"
+        quiet: true
+
+# Galaxy down (a closed local port) and no collection in the first path. Debian 13 and Ubuntu 26.04
+# have a suitable one in their ansible package; Fedora and Ubuntu 24.04 take it from GitHub. No
+# terminal, so nothing is asked and the settings above stay.
+- name: Bootstrap | Galaxy down
+  hosts: all:!alpi-bootstrap-debian13-nosudo
+  vars:
+    _path: /opt/no-galaxy
+    _env:
+      PATH: "/opt/shim:{{ ansible_facts['env']['PATH'] }}"
+      PYTHONDONTWRITEBYTECODE: "1"
+      ANSIBLE_GALAXY_SERVER: http://127.0.0.1:9/
+      ANSIBLE_COLLECTIONS_PATH: "{{ _path }}"
+    _needs_github: "{{ 'fedora' in inventory_hostname or 'ubuntu2404' in inventory_hostname }}"
+  tasks:
+    - name: Bootstrap | Start without collections
+      ansible.builtin.file:
+        path: "{{ _path }}"
+        state: absent
+      changed_when: false
+
+    # Only https goes through the closed port: apt's mirrors are http, GitHub is not
+    - name: Bootstrap | Run with Galaxy and GitHub down
+      ansible.builtin.command:
+        cmd: ./bootstrap.sh
+        chdir: /opt/alpi
+      environment: "{{ _env | combine({'https_proxy': 'http://127.0.0.1:9'}) }}"
+      register: _both_down
+      changed_when: false
+      failed_when: false
+      timeout: 900
+      when: "'ubuntu2404' in inventory_hostname"
+
+    - name: Bootstrap | Stopped with an explanation
+      ansible.builtin.assert:
+        that:
+          - _both_down.rc == 1
+          - "'Could not install community.general from Ansible Galaxy or from GitHub' in _both_down.stdout"
+          - "'Bootstrap complete' not in _both_down.stdout"
+        fail_msg: "rc {{ _both_down.rc }}: {{ _both_down.stdout }} {{ _both_down.stderr }}"
+        quiet: true
+      when: "'ubuntu2404' in inventory_hostname"
+
+    - name: Bootstrap | Run with Galaxy down
+      ansible.builtin.command:
+        cmd: ./bootstrap.sh
+        chdir: /opt/alpi
+      environment: "{{ _env }}"
+      register: _no_galaxy
+      changed_when: false
+      timeout: 900
+
+    - name: Bootstrap | Look for the collection from GitHub
+      ansible.builtin.stat:
+        path: "{{ _path }}/ansible_collections/community/general/MANIFEST.json"
+      register: _manifest
+
+    - name: Bootstrap | Finished, with the collection from GitHub where the distro has none
+      ansible.builtin.assert:
+        that:
+          - "'Bootstrap complete' in _no_galaxy.stdout"
+          - _manifest.stat.exists == (_needs_github | bool)
+          - "('installed from GitHub' in _no_galaxy.stdout) == (_needs_github | bool)"
+        fail_msg: "{{ _no_galaxy.stdout }} {{ _no_galaxy.stderr }}"
         quiet: true
 
 # become as a user with a password, through the repo's inventory.ini and ansible.cfg and the
