@@ -9,10 +9,76 @@ set -e
 
 C_RESET='\033[0m'
 C_BLUE='\033[1;34m'
+C_GREEN='\033[1;32m'
+C_YELLOW='\033[1;33m'
 C_RED='\033[1;31m'
 
-prompt() { echo -e "${C_BLUE}==>${C_RESET} $1"; }
-error() { echo -e "${C_RED}ERROR:${C_RESET} $1"; }
+# %s, not echo -e: commit subjects and paths are printed as they are
+prompt() { printf '%b %s\n' "${C_BLUE}==>${C_RESET}" "$1"; }
+success() { printf '%b %s\n' "${C_GREEN}SUCCESS:${C_RESET}" "$1"; }
+warn() { printf '%b %s\n' "${C_YELLOW}WARNING:${C_RESET}" "$1"; }
+error() { printf '%b %s\n' "${C_RED}ERROR:${C_RESET}" "$1"; }
+detail() { printf '      %s\n' "$1"; }
+
+MAX_COMMITS=20  # listed per update; the rest is only counted
+
+# "release v1.2.0 (abc1234)" or "main (abc1234), not a release": where the clone is
+position() {
+    local tag branch hash
+    hash=$(git rev-parse --short HEAD)
+    tag=$(git tag --points-at HEAD --list 'v*' --sort=-v:refname | head -n 1)
+    branch=$(git branch --show-current)
+    if [ -n "$tag" ]; then
+        echo "release $tag ($hash)${branch:+, on branch $branch}"
+    else
+        echo "${branch:-a detached commit} ($hash), not a release"
+    fi
+}
+
+# What changed between commit $1 and the current one
+report_changes() {
+    local old=$1 count
+    if [ "$old" = "$(git rev-parse HEAD)" ]; then
+        prompt "Already up to date: ALPI's files did not change."
+    elif git merge-base --is-ancestor "$old" HEAD; then
+        count=$(git rev-list --count "$old..HEAD")
+        prompt "New commits in this update: $count (newest first)"
+        git --no-pager log -n "$MAX_COMMITS" --format='      %h %s' "$old..HEAD"
+        if [ "$count" -gt "$MAX_COMMITS" ]; then
+            detail "... and $((count - MAX_COMMITS)) more: git log ${old:0:7}..HEAD"
+        fi
+    elif git merge-base --is-ancestor HEAD "$old"; then
+        count=$(git rev-list --count "HEAD..$old")
+        warn "This went back to an older version: $count commit(s) you had are not in it."
+        detail "What the playbook already changed on this machine is not undone."
+    else
+        prompt "Switched to a different line of history (from ${old:0:7})."
+    fi
+}
+
+next_steps() {
+    local vault=""
+    if grep -qs "\$ANSIBLE_VAULT" group_vars/all/secrets.yml; then vault=" --ask-vault-pass"; fi
+    echo
+    prompt "Only ALPI's own files were updated; nothing was installed or changed on the system."
+    if [ -f host_vars/127.0.0.1/bootstrap.yml ]; then
+        detail "Your settings in host_vars/ were kept. Next:"
+        detail "ansible-playbook site.yml -K --tags resolve$vault   # preview, changes nothing"
+        detail "ansible-playbook site.yml -K$vault                  # apply it to this machine"
+    else
+        detail "This machine is not set up yet. Next:"
+        detail "./bootstrap.sh   # installs Ansible, asks the settings, opens the package picker"
+    fi
+}
+
+# After a failed switch; git's own message is right above
+switch_failed() {
+    error "Could not switch to $1; git's message above says why."
+    detail "The clone is now at: $(position)"
+    detail "If files changed here are in the way, set them aside with 'git stash', run"
+    detail "this script again, and bring them back with 'git stash pop'."
+    exit 1
+}
 
 if [ ! -f "site.yml" ] || [ ! -d "group_vars/all" ]; then
     error "Run this script from the root of the alpi project."
@@ -24,12 +90,30 @@ case "${1:-release}" in
     *) error "Usage: ./update.sh [main]"; exit 1 ;;
 esac
 
-git fetch --quiet --tags origin
+old=$(git rev-parse HEAD)
+prompt "This clone is at: $(position)"
+
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    warn "ALPI files changed in this clone (git keeps the changes, or stops if they clash):"
+    git --no-pager diff --name-only HEAD | sed 's/^/      /'
+fi
+
+prompt "Looking for new releases and commits in $(git remote get-url origin)..."
+if ! git fetch --quiet --tags origin; then
+    error "Could not download from the repository; git's message above says why."
+    detail "Nothing changed: the clone is still at $(position)."
+    exit 1
+fi
 
 if [ "${1:-release}" = main ]; then
-    git checkout --quiet main
-    git pull --quiet --ff-only
-    prompt "On main ($(git log -1 --format='%h %s')): the development line, not a release."
+    prompt "Switching to main, the development line, and getting its latest commits..."
+    git checkout --quiet main || switch_failed "main"
+    git pull --quiet --ff-only || switch_failed "the latest commit of main"
+    report_changes "$old"
+    success "On main ($(git log -1 --format='%h %s'))."
+    detail "Its latest commits may not be in a release yet. './update.sh' goes back to the"
+    detail "newest release."
+    next_steps
     exit 0
 fi
 
@@ -38,5 +122,9 @@ if [ -z "$latest" ]; then
     error "No release yet. Use './update.sh main'."
     exit 1
 fi
-git -c advice.detachedHead=false checkout --quiet "$latest"
-prompt "On release $latest. './update.sh main' follows the latest commits instead."
+prompt "The newest release is $latest, from $(git log -1 --format=%cs "$latest"). Switching to it..."
+git -c advice.detachedHead=false checkout --quiet "$latest" || switch_failed "release $latest"
+report_changes "$old"
+success "On release $latest."
+detail "Releases are the tested versions. './update.sh main' follows the latest commits instead."
+next_steps

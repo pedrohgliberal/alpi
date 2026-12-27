@@ -93,3 +93,66 @@ def test_rejects_an_unknown_argument(repos):
     r = update(clone, "prod")
     assert r.returncode == 1
     assert "Usage" in r.stdout
+
+
+def test_lists_the_new_commits_then_says_up_to_date(repos):
+    origin, clone = repos
+    commit(origin, r"fix: a \n backslash")
+    git(origin, "tag", "v1.0.0")
+    r = update(clone)
+    assert "New commits in this update: 1" in r.stdout
+    assert r"fix: a \n backslash" in r.stdout
+    assert "Already up to date" in update(clone).stdout
+
+
+def test_a_long_list_of_commits_is_cut(repos):
+    origin, clone = repos
+    for i in range(23):
+        commit(origin, f"change {i}")
+    r = update(clone, "main")
+    assert "New commits in this update: 23" in r.stdout
+    assert "change 22" in r.stdout and "change 2\n" not in r.stdout
+    assert "... and 3 more" in r.stdout
+
+
+def test_going_back_from_main_to_a_release_is_said(repos):
+    origin, clone = repos
+    git(origin, "tag", "v1.0.0")
+    commit(origin, "newer")
+    assert update(clone, "main").returncode == 0
+    r = update(clone)
+    assert r.returncode == 0, r.stderr
+    assert "went back to an older version: 1 commit(s)" in r.stdout
+
+
+def test_next_step_depends_on_whether_the_machine_is_set_up(repos):
+    origin, clone = repos
+    git(origin, "tag", "v1.0.0")
+    r = update(clone)
+    assert "./bootstrap.sh" in r.stdout and "ansible-playbook" not in r.stdout
+    settings = clone / "host_vars" / "127.0.0.1" / "bootstrap.yml"
+    settings.parent.mkdir(parents=True)
+    settings.write_text("---\n")
+    r = update(clone)
+    assert "ansible-playbook site.yml -K" in r.stdout and "./bootstrap.sh" not in r.stdout
+
+
+def test_a_failed_download_is_explained(repos, tmp_path):
+    _, clone = repos
+    git(clone, "remote", "set-url", "origin", str(tmp_path / "missing"))
+    r = update(clone)
+    assert r.returncode == 1
+    assert "Could not download" in r.stdout and "Nothing changed" in r.stdout
+
+
+def test_a_clashing_local_change_is_explained_and_kept(repos):
+    origin, clone = repos
+    commit(origin, "release")
+    git(origin, "tag", "v1.0.0")
+    before = git(clone, "rev-parse", "HEAD")
+    (clone / "log.txt").write_text("mine\n")
+    r = update(clone)
+    assert r.returncode == 1
+    assert "Could not switch to release v1.0.0" in r.stdout and "git stash" in r.stdout
+    assert git(clone, "rev-parse", "HEAD") == before
+    assert (clone / "log.txt").read_text() == "mine\n"
