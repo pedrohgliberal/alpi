@@ -223,7 +223,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   the user's block (GitHub issue #1); apt's family layer aliases `fd` to `fdfind` (`fd-find`).
 - `roles/desktop` (after `zsh`; skipped when the user is root): `~/wks`, Konsole on KDE (profile
   and color scheme in `files/`, `konsolerc`; the profile allows OSC 8 links, http/https/file,
-  underlined, Ctrl+click: issue #2), Ptyxis on GNOME (gsettings/dconf as the user, with
+  underlined, Ctrl+click: issue #2, and titles local tabs `%d : %n : %w`: directory, program, window
+  title), Ptyxis on GNOME (gsettings/dconf as the user, with
   `XDG_RUNTIME_DIR`/`DBUS_SESSION_BUS_ADDRESS` set from the user's uid; changed only when the
   read-back value differs; only when Ptyxis's schema is installed: Debian's GNOME has
   gnome-terminal), cedilla (`~/.XCompose` from the Compose file of the locale in

@@ -62,6 +62,14 @@
         _rc: "{{ _content.results[1].stdout_lines }}"
       when: _desktop == 'KDE'
 
+    # Directory, program and the title the shell sets
+    - name: Verify | Konsole tab titles (KDE)
+      ansible.builtin.assert:
+        that: "'LocalTabTitleFormat=%d : %n : %w' in _content.results[2].stdout_lines"
+        fail_msg: "{{ _content.results[2].stdout_lines | to_json }}"
+        quiet: true
+      when: _desktop == 'KDE'
+
     # OSC 8 hyperlinks (ls --hyperlink, the AI tools' file links) clickable with Ctrl, underlined
     - name: Verify | Konsole profile allows escaped links (KDE)
       ansible.builtin.assert:
