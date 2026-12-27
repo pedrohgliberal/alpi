@@ -393,3 +393,10 @@ final wording; the VM checklist steps live in `tests/vm-checklist.md`).
   The full run on `ab4d40e`'s code passed: pytest and all 24 scenarios, `catalog` included. Packages
   already installed from EPEL 10.4 are replaced by hand: `docs/el10-epel-10.4-packages.md`, checked
   on the work machine up to the preview (`docs(todo): v1.10.3 tagged; guide for EPEL 10.4 packages`).
+- **2026-12-27** `v1.11.0` tagged on `7370975`: KiCad and ProtoFlow, terminal icons, Zellij and the
+  Colab CLI, `update.sh` explaining each step (`e8f7e11`), `community.general` from GitHub when
+  Galaxy is down (`30880fd`), download timeout and retries (`e2cfcdb`), Konsole tab titles
+  (`7370975`). pytest and all 24 scenarios passed on `7370975`'s code, 23 in one run and `bootstrap`
+  in its own. Earlier runs that day failed on Galaxy's 503 (`bootstrap`) and Codeberg's slowness
+  (`el10-work`, `fedora44-personal`, `fedora45-personal`), both handled in this release
+  (`docs(todo): v1.11.0 tagged`).
