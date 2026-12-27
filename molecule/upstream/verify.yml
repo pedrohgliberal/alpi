@@ -29,6 +29,21 @@
         quiet: true
       when: inventory_hostname == 'alpi-up-install'
 
+    - name: Verify | Read how many times fj was requested
+      ansible.builtin.slurp:
+        src: /opt/alpi-test/fj-requests
+      register: _up_requests
+      when: inventory_hostname == 'alpi-up-install'
+
+    # converge: the 503, then the slow answer; side_effect: one more. A fourth would mean the slow
+    # one was given up.
+    - name: Verify | fj's download was retried, and waited for the slow answer
+      ansible.builtin.assert:
+        that: _up_requests.content | b64decode == '3'
+        fail_msg: "{{ _up_requests.content | b64decode }} requests"
+        quiet: true
+      when: inventory_hostname == 'alpi-up-install'
+
     - name: Verify | Read an installed font
       ansible.builtin.slurp:
         src: "{{ _up_dir }}/Roboto-Regular.ttf"

@@ -282,7 +282,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   `fallback` on a `github_fonts` source writes `upstream_font_conf` (the symbols font first for what
   Fira Code lacks). The checksum file must be the archive's: Zellij publishes the program's.
   `github_fonts`: the members matching `files` flat into `dest`, replaced wholesale when the tag
-  differs from `<dest>/.version`. `release_binary`: one program into `dest` (`/usr/local/bin`,
+  differs from `<dest>/.version`. `release_binary`: one program (its download
+  has a 60 s timeout and 3 retries: Codeberg is slow at times) into `dest` (`/usr/local/bin`,
   root 0755), unpacked by the asset's name (`.tar.gz`: its `member`; `.xz`: decompressed, with
   `xz_package` from `group_vars/family_*/main.yml`; else as is), the tag in
   `<upstream_version_dir>/<id>.version` (`/var/lib/alpi/upstream`), replaced when the tag differs

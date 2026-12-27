@@ -80,12 +80,18 @@
                     suffix: "{{ upstream_id }}"
                   register: _up_tmp
 
+                # Codeberg is slow at times: over get_url's default 10 s without an answer (2026-12-27)
                 - name: Upstream | {{ upstream_id }}, download {{ _up_release.name }}
                   ansible.builtin.get_url:
                     url: "{{ _up_release.url }}"
                     dest: "{{ _up_tmp.path }}/{{ _up_release.name }}"
                     checksum: "{{ _up_release.checksum | default(omit, true) }}"
                     mode: "0644"
+                    timeout: 60
+                  register: _up_download
+                  until: _up_download is succeeded
+                  retries: 3
+                  delay: 5
 
                 - name: Upstream | {{ upstream_id }}, extract {{ upstream.member | default('') }}
                   ansible.builtin.unarchive:

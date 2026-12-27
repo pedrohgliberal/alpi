@@ -208,11 +208,33 @@
         creates: /srv/alpi-up/chrome-2.0.0.rpm
       when: inventory_hostname == 'alpi-up-install'
 
+    # fj's archive as from a forge in trouble: the first request gets a 503, the second an answer
+    # only after 12 s (get_url gives up at 10 by default). verify.yml reads the request count.
+    - name: Prepare | HTTP server script
+      ansible.builtin.copy:
+        dest: /opt/alpi-test/server.py
+        content: |
+          import functools, http.server, pathlib, time
+          COUNT = pathlib.Path("/opt/alpi-test/fj-requests")
+          class Handler(http.server.SimpleHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path == "/dl/fj/v1/forgejo-cli-x86_64-linux.tar.gz":
+                      n = int(COUNT.read_text()) + 1 if COUNT.exists() else 1
+                      COUNT.write_text(str(n))
+                      if n == 1:
+                          return self.send_error(503)
+                      if n == 2:
+                          time.sleep(12)
+                  super().do_GET()
+          http.server.ThreadingHTTPServer(
+              ("127.0.0.1", 8766), functools.partial(Handler, directory="/srv/alpi-up")).serve_forever()
+        mode: "0644"
+
     # Detached, or the exec never returns
     - name: Prepare | HTTP server on 127.0.0.1:8766
       ansible.builtin.shell:
         cmd: >-
-          setsid python3 -m http.server 8766 --bind 127.0.0.1 --directory /srv/alpi-up
+          setsid python3 /opt/alpi-test/server.py
           </dev/null >/dev/null 2>&1 &
       changed_when: true
 
