@@ -44,6 +44,21 @@
         quiet: true
       when: inventory_hostname == 'alpi-up-install'
 
+    # Their files are checked below: installed, so each was asked for again
+    - name: Verify | Read which downloads were refused once
+      ansible.builtin.slurp:
+        src: /opt/alpi-test/refused
+      register: _up_refused
+      when: inventory_hostname == 'alpi-up-install'
+
+    - name: Verify | Every type of download met a refusal
+      ansible.builtin.assert:
+        that: item in _up_refused.content | b64decode
+        fail_msg: "{{ item }}: {{ _up_refused.content | b64decode }}"
+        quiet: true
+      loop: [/dl/tea/, /dl/openlogi/, /dl/protoflow/, /dl/chrome/, .zip]
+      when: inventory_hostname == 'alpi-up-install'
+
     - name: Verify | Read an installed font
       ansible.builtin.slurp:
         src: "{{ _up_dir }}/Roboto-Regular.ttf"

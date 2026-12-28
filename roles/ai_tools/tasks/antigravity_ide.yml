@@ -42,9 +42,13 @@
         dest: "{{ antigravity_ide_dir }}/antigravity"
         checksum: "sha512:{{ _ide_release.sha512 }}"
         mode: "0755"
+        timeout: 60
       become_user: "{{ user_name }}"
       register: _ide_download
       when: not (ansible_check_mode and _ide_dir is changed)
+      until: _ide_download is succeeded
+      retries: 3
+      delay: 5
 
 - name: Antigravity IDE | Menu entry
   when: _ide_bin.stat.exists or _ide_download | default({}) is changed

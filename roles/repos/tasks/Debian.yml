@@ -52,10 +52,14 @@
     url: "{{ item.key_url }}"
     dest: "/var/lib/alpi/apt-keys/{{ item.id }}{{ '.asc' if item.key_url.endswith('.asc') else '.gpg' }}"
     mode: "0644"
+    timeout: 60
   loop: "{{ alpi_repos_enabled | selectattr('type', 'eq', 'deb822') }}"
   loop_control:
     label: "{{ item.id }}"
   register: _apt_keys
+  until: _apt_keys is succeeded
+  retries: 3
+  delay: 5
 
 - name: Repos | Look up the keyrings
   ansible.builtin.stat:

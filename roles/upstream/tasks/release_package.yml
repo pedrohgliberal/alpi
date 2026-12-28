@@ -73,6 +73,11 @@
                     dest: "{{ _up_tmp.path }}/{{ _up_release.name }}"
                     checksum: "{{ _up_release.checksum | default(omit, true) }}"
                     mode: "0644"
+                    timeout: 60
+                  register: _up_download
+                  until: _up_download is succeeded
+                  retries: 3
+                  delay: 5
 
                 # Vendor packages are often unsigned (OpenLogi's are): the digest is the check
                 - name: Upstream | {{ upstream_id }}, install with dnf

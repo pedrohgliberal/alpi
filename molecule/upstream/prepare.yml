@@ -216,8 +216,15 @@
         content: |
           import functools, http.server, pathlib, time
           COUNT = pathlib.Path("/opt/alpi-test/fj-requests")
+          REFUSED, LOG = set(), pathlib.Path("/opt/alpi-test/refused")  # every other download: once
           class Handler(http.server.SimpleHTTPRequestHandler):
               def do_GET(self):
+                  if self.path.startswith("/dl/") and "/fj/" not in self.path and not self.path.endswith(".sha256"):
+                      if self.path not in REFUSED:
+                          REFUSED.add(self.path)
+                          with LOG.open("a") as log:
+                              log.write(self.path + "\n")
+                          return self.send_error(503)
                   if self.path == "/dl/fj/v1/forgejo-cli-x86_64-linux.tar.gz":
                       n = int(COUNT.read_text()) + 1 if COUNT.exists() else 1
                       COUNT.write_text(str(n))

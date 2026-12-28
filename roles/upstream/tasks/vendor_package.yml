@@ -52,7 +52,11 @@
                 url: "{{ upstream.url[upstream_package_format] }}"
                 dest: "{{ _vp_tmp.path }}/{{ upstream.url[upstream_package_format] | basename }}"
                 mode: "0644"
+                timeout: 60
               register: _vp_file
+              until: _vp_file is succeeded
+              retries: 3
+              delay: 5
 
             # rpmkeys exits 0 on an unsigned package too ("digests OK"): require a signature
             - name: Upstream | {{ upstream_id }}, check the signature
