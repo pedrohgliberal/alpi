@@ -11,7 +11,7 @@ zsh_aliases_family:
     requires: fd-find
   full-update:
     cmd: >-
-      flatpak update -y; {{ zsh_full_update_tools }}sudo apt update && sudo apt full-upgrade -y;
+      {{ zsh_full_update_tools }}sudo apt update && sudo apt full-upgrade -y; {{ zsh_full_update_alpi | trim }}
       { [ -e /run/reboot-required ] || [ "$(ls /boot/vmlinuz-* 2>/dev/null | sort -V | tail -n 1)" != "/boot/vmlinuz-$(uname -r)" ]; }
       && echo "Reboot needed: the update installed a new kernel or core library"
-    description: Update the flatpaks, the AI tools and the system
+    description: Update the flatpaks, the npm, Python and AI tools and the system

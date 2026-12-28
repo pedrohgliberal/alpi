@@ -162,14 +162,19 @@
         that:
           - _line | length == 1
           - _line[0].startswith(_expected)
+          - _tail in _line[0]
         fail_msg: "{{ _line }}"
         quiet: true
       vars:
         _line: "{{ _zshrc.results[1].stdout_lines | select('match', '^alias full-update=') | list }}"
         _expected: >-
-          alias full-update='flatpak update -y; command -v npm >/dev/null && sudo npm update -g;
+          alias full-update='command -v flatpak >/dev/null && flatpak update -y; command -v npm >/dev/null &&
+          if [ -w "$(npm prefix -g)" ]; then npm update -g; else sudo npm update -g; fi;
+          command -v pipx >/dev/null && pipx upgrade-all; command -v uv >/dev/null && uv tool upgrade --all;
           command -v claude >/dev/null && claude update; command -v agy >/dev/null && agy update;
+          command -v codex >/dev/null && codex update; command -v opencode >/dev/null && opencode upgrade;
           {{ 'sudo apt update && sudo apt full-upgrade -y;' if 'apt' in group_names else 'sudo dnf upgrade' }}
+        _tail: '|| (cd "{{ playbook_dir }}" && ./update.sh check);'
 
     # apt's full-update has a shell test of its own: zsh must parse what the alias expands to
     - name: Verify | Parse apt's full-update as alpi's zsh would run it
@@ -188,17 +193,18 @@
         quiet: true
       when: "'apt' in group_names"
 
-    # The guards as the alias runs them, in alpi's zsh (PATH pinned to the user's ~/.local/bin):
-    # on KDE the stand-in agy runs, the missing npm and claude are skipped without stopping the chain
+    # The guards as the alias runs them, in alpi's zsh (PATH only the user's ~/.local/bin, or
+    # the image's flatpak would update for real): on KDE the stand-in agy runs, the missing commands are
+    # skipped without stopping the chain. tests/unit/test_full_update.py runs the whole alias.
     - name: Verify | Run the alias's updaters as alpi on KDE
       ansible.builtin.command:
-        argv: [sudo, -u, alpi, env, "PATH=/home/alpi/.local/bin:/usr/bin:/bin", zsh, -fc,
+        argv: [sudo, -u, alpi, env, "PATH=/home/alpi/.local/bin", /bin/zsh, -fc,
                "{{ zsh_full_update_tools }}echo done"]
       register: _fu
       changed_when: false
       when: _desktop == 'KDE'
 
-    - name: Verify | agy updated, npm and claude skipped, the chain went on
+    - name: Verify | agy updated, the missing ones skipped, the chain went on
       ansible.builtin.assert:
         that:
           - _fu.stdout_lines == ['agy stand-in', 'done']

@@ -130,9 +130,13 @@ def test_zsh_aliases_are_listed_with_their_commands_rendered(distro, major, upda
     data = pick.load_data(ROOT, distro, major)
     zsh = {c.id: c for c in pick.zsh_choices(data)}
     assert list(zsh)[-1] == "full-update" and all(c.default for c in zsh.values())
-    assert zsh["full-update"].detail == ("flatpak update -y; command -v npm >/dev/null && sudo npm update -g; "
-                                         "command -v claude >/dev/null && claude update; "
-                                         "command -v agy >/dev/null && agy update; " + update)
+    full_update = zsh["full-update"].detail
+    assert full_update.startswith("command -v flatpak >/dev/null && flatpak update -y; command -v npm ")
+    assert "command -v claude >/dev/null && claude update; command -v agy >/dev/null && agy update; " in full_update
+    clone = str(ROOT).replace(str(Path.home()), "~", 1)
+    check = f'[ ! -x "{clone}/update.sh" ] || (cd "{clone}" && ./update.sh check); '
+    system, reboot = update.split("; ", 1)
+    assert full_update.endswith(f"; {system}; {check}{reboot}")
     assert zsh["lls"].label == "Long listing, folders first (root too)"
     assert zsh["agycli"].label == "Antigravity CLI in ~/wks (needs antigravity_cli)"
     # the cedilla flag only with the workaround on, which the picker cannot know: off
@@ -530,7 +534,7 @@ def test_main_on_ubuntu_lists_ubuntu_names(tmp_path, monkeypatch, capsys):
 
 
 def test_main_on_debian_lists_debian_names(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("COLUMNS", "400")
+    monkeypatch.setenv("COLUMNS", "2000")
     rc, sel = run_main(tmp_path, monkeypatch, "debian", ["-steam -tmux -full-update", ""])
     assert rc == 0
     assert sel == {"packages_selection_add": [], "packages_selection_skip": ["tmux"],

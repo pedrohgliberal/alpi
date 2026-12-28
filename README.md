@@ -32,7 +32,7 @@ ansible-playbook site.yml -K
 
 ### Releases
 
-Real machines run releases: `v*` tags, each cut from `main` after the full test suite passes. `./update.sh` puts the clone on the newest one; `./update.sh main` follows the development line instead (the latest commits, tested in containers but not yet released). Your settings in `host_vars/` are git-ignored, so switching keeps them.
+Real machines run releases: `v*` tags, each cut from `main` after the full test suite passes. `./update.sh` puts the clone on the newest one; `./update.sh main` follows the development line instead (the latest commits, tested in containers but not yet released). Your settings in `host_vars/` are git-ignored, so switching keeps them. `./update.sh check` only says whether there is something newer; the `full-update` alias (Flatpak, npm, pipx, uv, the AI command-line tools and the system) runs it too.
 
 ## 🔐 API keys (optional)
 

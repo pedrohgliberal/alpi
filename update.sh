@@ -2,7 +2,8 @@
 
 # ALPI update: puts this clone on the latest release (the newest v* tag), the tested snapshot
 # real machines should run. './update.sh main' follows the development line instead (main, with
-# its latest commits). Run it before ./bootstrap.sh on a new machine and before each playbook
+# its latest commits), and './update.sh check' only says whether there is something newer (the
+# full-update alias runs it). Run it before ./bootstrap.sh on a new machine and before each playbook
 # run. The settings in host_vars/ are git-ignored, so switching never touches them.
 
 set -e
@@ -91,6 +92,34 @@ git_reason() {
     while IFS= read -r line; do detail "  $line"; done <<< "$git_output"
 }
 
+# './update.sh check': is there something newer for this clone? On main, main's latest commit,
+# otherwise the newest release. Only asks the repository: nothing is fetched or changed, and a
+# failure is a warning, since full-update goes on after it.
+check_for_updates() {
+    local newest hash what cmd
+    if ! GIT_TERMINAL_PROMPT=0 run_git ls-remote --refs origin refs/heads/main 'refs/tags/v*'; then
+        warn "Could not check for a newer ALPI."
+        git_reason
+        return
+    fi
+    if [ "$(git branch --show-current)" = main ]; then
+        hash=$(awk '$2 == "refs/heads/main" {print $1}' <<< "$git_output")
+        what="new commits on main" cmd="./update.sh main"
+    else
+        newest=$(sed -n 's|.*refs/tags/||p' <<< "$git_output" | sort -V | tail -n 1)
+        hash=$(awk -v ref="refs/tags/$newest" '$2 == ref {print $1}' <<< "$git_output")
+        what="release $newest" cmd="./update.sh"
+    fi
+    # A commit this clone does not have yet is not an ancestor either
+    if [ -z "$hash" ] || git merge-base --is-ancestor "$hash" HEAD 2>/dev/null; then
+        prompt "ALPI is up to date: $(position)."
+    else
+        warn "ALPI has something newer: $what. This clone is at: $(position)."
+        detail "To get it: cd $PWD && $cmd, then run the playbook."
+    fi
+    detail "Programs ALPI takes from their vendors' releases are updated by the playbook."
+}
+
 switch_failed() {
     error "Could not switch to $1."
     git_reason
@@ -107,7 +136,8 @@ fi
 
 case "${1:-release}" in
     release|main) ;;
-    *) error "Usage: ./update.sh [main]"; exit 1 ;;
+    check) check_for_updates; exit 0 ;;
+    *) error "Usage: ./update.sh [main|check]"; exit 1 ;;
 esac
 
 old=$(git rev-parse HEAD)

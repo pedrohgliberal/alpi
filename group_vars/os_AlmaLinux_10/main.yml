@@ -30,8 +30,8 @@ zsh_full_update_kmod_check: "[ ! -x /usr/local/bin/nvidia-kmod-check ] || /usr/l
 # dnf4: without -r, needs-restarting lists processes instead of saying whether to reboot
 zsh_aliases_os:
   full-update:
-    cmd: "flatpak update -y; {{ zsh_full_update_tools }}sudo dnf upgrade --refresh -y; {{ zsh_full_update_kmod_check }}dnf needs-restarting -r"
-    description: Update the flatpaks, the AI tools and the system
+    cmd: "{{ zsh_full_update_tools }}sudo dnf upgrade --refresh -y; {{ zsh_full_update_alpi }}{{ zsh_full_update_kmod_check }}dnf needs-restarting -r"
+    description: Update the flatpaks, the npm, Python and AI tools and the system
 
 # DNF plugins (config-manager, copr, needs-restarting), installed first by roles/repos
 alpi_dnf_plugins: [dnf-plugins-core]

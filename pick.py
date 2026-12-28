@@ -146,7 +146,8 @@ def choices(data, des, filters):
 
 def show_command(cmd, data):
     """An alias's command as the playbook would write it, for the picker: the templates rendered
-    with the repository's values (the user's home as ~); a name it cannot know shows as <name>.
+    with the repository's values (the user's home as ~, this
+    clone as playbook_dir); a name it cannot know shows as <name>.
     Unrendered when Jinja is missing (it comes with ansible-core)."""
     try:
         import jinja2
@@ -157,7 +158,8 @@ def show_command(cmd, data):
         def __str__(self):
             return f"<{self._undefined_name}>"
 
-    env, context = jinja2.Environment(undefined=Placeholder), {**data, "user_home": "~"}
+    env, context = jinja2.Environment(undefined=Placeholder), {
+        **data, "user_home": "~", "playbook_dir": str(ROOT).replace(str(Path.home()), "~", 1)}
     for _ in range(5):  # a value may hold templates of its own (zsh_full_update_tools)
         if "{{" not in cmd and "{%" not in cmd:
             break

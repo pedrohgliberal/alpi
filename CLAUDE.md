@@ -202,7 +202,10 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   family's `zsh_aliases_family` and the distro's `zsh_aliases_os`, a later layer winning a name
   (`full-update`, per distro on dnf and per family on apt, where it ends with `roles/update`'s
   reboot signals; it runs `zsh_full_update_tools`: each update in
-  `zsh_full_update_cmds` (npm, claude, agy) whose command is in `PATH` when it runs), each
+  `zsh_full_update_cmds` (flatpak, npm, pipx, uv, claude, agy, codex, opencode) whose command is in
+  `PATH` when it runs, then after the system `zsh_full_update_alpi`: `./update.sh check` in the
+  clone the playbook ran from, which only reports a newer ALPI; whole alias run with stand-ins in
+  `tests/unit/test_full_update.py`), each
   `{cmd, description, root, requires}`. All on, unless switched off by name in
   `zsh_aliases_selection` (picker) or `zsh_aliases_enabled` (`custom.yml`, wins), merged into
   `alpi_zsh_aliases_on` and checked in `resolve.yml`; `alpi_zsh_aliases` writes

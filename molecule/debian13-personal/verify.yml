@@ -46,7 +46,7 @@
       ansible.builtin.assert:
         that:
           - "'ZSH_THEME=\"kali-like-alt\"' in _deb_zshrc.stdout"
-          - _deb_zshrc.stdout_lines | select('match', "^alias full-update='flatpak update -y; .*sudo apt full-upgrade -y;") | list | length == 1
+          - _deb_zshrc.stdout_lines | select('match', "^alias full-update='command -v flatpak >/dev/null && flatpak update -y; .*sudo apt full-upgrade -y;") | list | length == 1
           - "'alias lls=' in _deb_zshrc.stdout"
           - "'export EDITOR=nvim' in _deb_zshrc.stdout_lines and 'export VISUAL=nvim' in _deb_zshrc.stdout_lines"
           - "\"alias fd='fdfind'\" in _deb_zshrc.stdout_lines"

@@ -97,6 +97,41 @@ def test_rejects_an_unknown_argument(repos):
     assert "Usage" in r.stdout
 
 
+def test_check_on_a_release_says_when_a_newer_one_is_out_and_changes_nothing(repos):
+    origin, clone = repos
+    git(origin, "tag", "v1.9.0")
+    assert update(clone).returncode == 0
+    commit(origin, "not released")
+    r = update(clone, "check")
+    assert r.returncode == 0 and "ALPI is up to date: release v1.9.0" in r.stdout
+    commit(origin, "released")
+    git(origin, "-c", "user.name=t", "-c", "user.email=t@example.com", "tag", "-a", "-m", "x", "v1.10.0")
+    before = git(clone, "show-ref", "--head")
+    r = update(clone, "check")
+    assert r.returncode == 0 and "WARNING" in r.stdout and "something newer: release v1.10.0" in r.stdout
+    assert git(clone, "show-ref", "--head") == before
+    assert update(clone).returncode == 0
+    assert "ALPI is up to date: release v1.10.0" in update(clone, "check").stdout
+
+
+def test_check_on_main_follows_main(repos):
+    origin, clone = repos
+    git(origin, "tag", "v1.0.0")
+    assert "ALPI is up to date" in update(clone, "check").stdout
+    commit(origin, "newer")
+    r = update(clone, "check")
+    assert "new commits on main" in r.stdout and "./update.sh main" in r.stdout
+    commit(clone, "mine")
+    assert update(clone, "check").returncode == 0
+
+
+def test_check_offline_is_a_warning(repos, tmp_path):
+    _, clone = repos
+    git(clone, "remote", "set-url", "origin", str(tmp_path / "missing"))
+    r = update(clone, "check")
+    assert r.returncode == 0 and "Could not check" in r.stdout and "git says:" in r.stdout
+
+
 def test_lists_the_new_commits_then_says_up_to_date(repos):
     origin, clone = repos
     commit(origin, r"fix: a \n backslash")
