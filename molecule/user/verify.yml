@@ -149,11 +149,12 @@
         # the managed block only (the Antigravity CLI's own setup adds lines after it)
         _names: "{{ _user | regex_search('(?s)# BEGIN ANSIBLE MANAGED ALIASES.*# END ANSIBLE MANAGED ALIASES') | default('', true)
                     | regex_findall('(?m)^alias ([^=]+)=') }}"
-        _expected: "{{ (['zshconfig', 'ohmyzsh', 'lls', 'llsa', 'clean-cache', 'claudecli', 'agycli',
+        _expected: "{{ (['zshconfig', 'ohmyzsh', 'lls', 'llsa', 'clean-cache', 'claudecli', 'agycli', 'codexcli',
                          'antigravity-ide', 'nvidia-run', 'open-thevoid', 'close-thevoid', 'full-update']
                         + (['open-backup', 'close-backup'] if _desktop == 'KDE' else []))
                        | reject('in', {'GNOME': ['clean-cache'], 'KDE': ['ohmyzsh', 'claudecli', 'open-thevoid']}[_desktop] | default([]))
-                       | reject('in', [] if inventory_hostname in _nvidia_hosts else ['nvidia-run']) | list }}"
+                       | reject('in', [] if inventory_hostname in _nvidia_hosts else ['nvidia-run'])
+                       | reject('in', [] if (features | default({})).codex_cli | default(false) else ['codexcli']) | list }}"
         _nvidia_hosts: [alpi-user-gnome, alpi-user-el10, alpi-user-debian13, alpi-user-ubuntu2604, alpi-user-ubuntu2404]
 
     # Checked when it runs, not at install time: the same alias everywhere (KDE has no Claude Code)
@@ -217,8 +218,8 @@
   gather_facts: false
   vars:
     _apparmor_profile: /etc/apparmor.d/alpi-antigravity-ide
-    # The features under test: defaults (all on), then the instance's host_vars
-    _on: "{{ {'claude_code': true, 'antigravity_cli': true, 'antigravity_ide': true} | combine(features | default({})) }}"
+    # The features under test: defaults, then the instance's host_vars
+    _on: "{{ {'claude_code': true, 'antigravity_cli': true, 'antigravity_ide': true, 'codex_cli': false} | combine(features | default({})) }}"
     _apps: /home/alpi/.local/share/applications
     _icon_dir: /home/alpi/.local/share/icons/hicolor/512x512/apps
   tasks:
@@ -231,6 +232,8 @@
         - /home/alpi/wks/tools/antigravity/antigravity
         - "{{ _icon_dir }}/antigravity.png"
         - "{{ _apps }}/antigravity.desktop"
+        - /home/alpi/.local/bin/codex
+        - /root/.local/bin/codex
         - /root/.local/bin/claude
         - /root/.local/bin/agy
       register: _ai
@@ -238,8 +241,8 @@
     - name: Verify | Each tool installed for alpi exactly when its feature is on, never for root
       ansible.builtin.assert:
         that:
-          - _exists == [_on.claude_code, _on.antigravity_cli] + [_on.antigravity_ide] * 3 + [false, false]
-          - _ai.results[:5] | selectattr('stat.exists') | map(attribute='stat.pw_name') | unique | list
+          - _exists == [_on.claude_code, _on.antigravity_cli] + [_on.antigravity_ide] * 3 + [_on.codex_cli] + [false] * 3
+          - _ai.results[:6] | selectattr('stat.exists') | map(attribute='stat.pw_name') | unique | list
             in [['alpi'], []]
         fail_msg: "{{ _ai.results | map(attribute='stat.pw_name', default='-') | zip(_exists) | list | to_json }}"
         quiet: true
@@ -251,7 +254,8 @@
     - name: Verify | Installer runs
       ansible.builtin.slurp:
         src: "/home/alpi/.alpi-installs-{{ item }}"
-      loop: "{{ (['claude'] if _on.claude_code else []) + (['agy'] if _on.antigravity_cli else []) }}"
+      loop: "{{ (['claude'] if _on.claude_code else []) + (['agy'] if _on.antigravity_cli else [])
+             + (['codex'] if _on.codex_cli else []) }}"
       register: _runs
 
     - name: Verify | Each installer ran once

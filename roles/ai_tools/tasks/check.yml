@@ -9,9 +9,7 @@
     return_content: true
   register: _scripts
   failed_when: _scripts.status != 200 or not _scripts.content.startswith('#!')
-  loop:
-    - { feature: claude_code, url: "{{ claude_install_script_url }}" }
-    - { feature: antigravity_cli, url: "{{ antigravity_install_script_url }}" }
+  loop: "{{ ai_tools_installers }}"
   loop_control:
     label: "{{ item.feature }}: {{ item.url }}"
   when: alpi_feature[item.feature]

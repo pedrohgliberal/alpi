@@ -49,6 +49,10 @@ zsh_aliases:
     cmd: cd ~/wks; clear; agy
     description: Antigravity CLI in ~/wks
     requires: antigravity_cli
+  codexcli:
+    cmd: cd ~/wks; clear; codex
+    description: Codex CLI in ~/wks
+    requires: codex_cli
   antigravity-ide:
     cmd: "\"{{ antigravity_ide_dir }}/antigravity\"{{ (' ' ~ cedilla_ozone_flag) if alpi_cedilla_xwayland | default(false) else '' }}"
     description: Antigravity IDE from the shell

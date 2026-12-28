@@ -1,6 +1,8 @@
 ---
-# Optional apps, their names checked here (KiCad is too big to install in a test)
-packages_add: [kicad, protoflow]
+# Off by default: on here, so that its installer's URL is checked
+features: {codex_cli: true}
+# Optional apps, their names checked here (KiCad and Blender are too big to install in a test)
+packages_add: [kicad, protoflow, blender]
 
 # Expected full resolved sets (verify.yml). Reviewed against AFPI 2.9 / AAPI 1.1 lists;
 # KDE, GNOME and all hardware are forced on in molecule.yml.
@@ -19,14 +21,14 @@ _golden:
   flatpak: [com.bitwarden.desktop, net.displaycal.DisplayCAL, com.dec05eba.gpu_screen_recorder, com.slack.Slack,
     com.spotify.Client, com.rtosta.zapzap, us.zoom.Zoom, org.zotero.Zotero, org.gtk.Gtk3theme.Breeze, com.markopejic.downloader,
     com.mattjakeman.ExtensionManager, de.haeckerfelix.Fragments, com.github.unrud.VideoDownloader]
-  features: {amd: true, antigravity_cli: true, antigravity_ide: true, asus: true, claude_code: true, clamav: true,
+  features: {amd: true, antigravity_cli: true, antigravity_ide: true, asus: true, claude_code: true, codex_cli: true, clamav: true,
     dns: false, intel: true, nvidia: true, steam: true, virtualbox: true}
   repos: [rpmfusion-free, rpmfusion-nonfree, brave-browser, gh-cli, code, asus-linux]
   unavailable: []
   pipx: ["markitdown[all]", "notebooklm-py[browser]", pdf2docx]
   # The Gitea and Forgejo CLIs and OpenLogi (its .rpm/.deb), from their releases everywhere (roles/upstream)
   upstream: [forgejo-cli, tea, nerd-fonts-symbols, google-chrome, openlogi]
-  extra: [kicad, protoflow]
+  extra: [kicad, org.blender.Blender, protoflow]
   absent: []
   # KDE forced with KWin 6.6.4 (molecule.yml): ZapZap first (flatpak_overrides_common: ~/wks), the repository's KDE overrides, the cedilla layer
   # replacing Bitwarden's and adding Slack, Spotify and ZapZap; every app selected

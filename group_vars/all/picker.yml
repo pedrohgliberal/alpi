@@ -17,12 +17,12 @@ picker_groups:
     ids: [libreoffice, zotero, bitwarden, markitdown, pdf2docx, notebooklm-py]
   - title: Graphics & media
     ids: [inkscape, drawy, imagemagick, potrace, argyllcms, displaycal, gpu-screen-recorder,
-          spotify]
+          spotify, blender]
   - title: Electronics
     ids: [kicad, protoflow]
   - title: Development
     ids: [git, gh, tea, forgejo-cli, vscode, nodejs, python3-pip, pipx, uv, shellcheck, google-colab-cli,
-          claude_code, antigravity_cli, antigravity_ide]
+          claude_code, antigravity_cli, antigravity_ide, codex_cli]
   - title: Gaming & virtualization
     ids: [steam, virtualbox]
   # Only the running desktop's ids are listed
@@ -90,6 +90,7 @@ picker_descriptions:
   gpu-screen-recorder: GPU screen recorder
   spotify: Spotify music
   # Electronics
+  blender: Blender, 3D modelling, animation and rendering
   kicad: KiCad, schematics and circuit boards (PCB)
   protoflow: ProtoFlow, PCB design with AI (closed source, updates itself)
   # Development
@@ -106,6 +107,7 @@ picker_descriptions:
   google-colab-cli: Google Colab from the terminal (colab)
   claude_code: Claude Code CLI (native installer, ~/.local/bin/claude)
   antigravity_cli: Antigravity CLI (native installer, ~/.local/bin/agy)
+  codex_cli: OpenAI Codex CLI (standalone installer, ~/.local/bin/codex)
   antigravity_ide: Antigravity IDE (AppImage in ~/wks/tools/antigravity, menu entry)
   # Gaming & virtualization
   steam: Steam games

@@ -23,14 +23,13 @@
         creates: "{{ user_home }}/.local/bin/{{ item.bin }}"
       environment:
         HOME: "{{ user_home }}"
+        CODEX_NON_INTERACTIVE: "1"  # Codex's: no question about another Codex, nor starting it
       become_user: "{{ user_name }}"
-      loop:
-        - { feature: claude_code, url: "{{ claude_install_script_url }}", bin: claude }
-        - { feature: antigravity_cli, url: "{{ antigravity_install_script_url }}", bin: agy }
+      loop: "{{ ai_tools_installers }}"
       loop_control:
         label: "{{ item.feature }}"
       when: alpi_feature[item.feature]
-      tags: [claude, antigravity]
+      tags: [claude, antigravity, codex]
 
     - name: AI tools | Antigravity IDE
       ansible.builtin.import_tasks: antigravity_ide.yml

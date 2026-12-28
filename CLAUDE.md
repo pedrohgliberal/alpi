@@ -259,7 +259,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   (`ubuntu2404-personal` also injects `six` into it).
 - `roles/ai_tools` (after `zsh`: the Antigravity CLI's shell setup edits `.zshrc`, which must
   already come from the Oh My Zsh template; skipped when the user is root): features without
-  catalog packages, so gated on `alpi_feature` itself (no ids to gate on), `claude_code`, `antigravity_cli` (vendor installers piped to bash as the user
+  catalog packages, so gated on `alpi_feature` itself (no ids to gate on), `claude_code`, `antigravity_cli`, `codex_cli` (off by default; `ai_tools_installers` in the role's vars: vendor installers piped to bash as the user
   with `HOME` set, `creates` the binary in `~/.local/bin`; the tools update themselves) and
   `antigravity_ide` (AppImage into `antigravity_ide_dir` only when missing, from the update
   manifest via `alpi_appimage_release`: base64 sha512 to hex; icon extracted with

@@ -6,3 +6,5 @@ api_keys: |
   export ALPI_TEST_KEY="secret"
 # gh not selected: the login reminder does not run
 packages_skip: [gh]
+# Off by default
+features: {codex_cli: true}

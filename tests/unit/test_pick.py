@@ -37,9 +37,8 @@ def ids(items):
 def test_fedora_lists_everything_but_hardware_and_feature_packages():
     data, (features, packages) = real_choices("Fedora", "45")
     assert ids(features) == ["steam", "clamav", "virtualbox", "claude_code", "antigravity_cli",
-                             "antigravity_ide", "dns"]
-    assert all(c.default for c in features if c.id != "dns")
-    assert not next(c for c in features if c.id == "dns").default
+                             "antigravity_ide", "codex_cli", "dns"]
+    assert [c.id for c in features if not c.default] == ["codex_cli", "dns"]
     owned = {i for v in data["feature_packages"].values() for i in v}
     assert not owned & set(ids(packages))
     assert {"vim", "chkrootkit", "multimedia", "telegram"} <= set(ids(packages))
@@ -51,7 +50,7 @@ def test_features_without_packages_are_listed_with_their_description():
     for distro, major in (("Fedora", "44"), ("AlmaLinux", "10")):
         data, (features, _) = real_choices(distro, major)
         labels = {c.id: c.label for c in features}
-        for name in ("claude_code", "antigravity_cli", "antigravity_ide", "clamav"):
+        for name in ("claude_code", "antigravity_cli", "antigravity_ide", "codex_cli", "clamav"):
             assert labels[name] == data["picker_descriptions"][name]
 
 
@@ -82,6 +81,14 @@ def test_terminal_icons_by_default_zellij_and_colab_optional(distro, major):
     assert rows["nerd-fonts-symbols"] == ("upstream nerd-fonts-symbols", True)
     assert rows["zellij"] == ("upstream zellij", False)
     assert rows["google-colab-cli"] == ("pipx google-colab-cli", False)
+
+
+@pytest.mark.parametrize("distro, major", [("Fedora", "44"), ("Fedora", "45"), ("AlmaLinux", "10"),
+                                           ("Debian", "13"), ("Ubuntu", "24"), ("Ubuntu", "26")])
+def test_blender_optional_from_flathub_everywhere(distro, major):
+    _, (_, packages) = real_choices(distro, major)
+    blender = next(c for c in packages if c.id == "blender")
+    assert (blender.detail, blender.default) == ("flatpak org.blender.Blender", False)
 
 
 @pytest.mark.parametrize("distro, major, kicad", [

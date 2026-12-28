@@ -21,6 +21,7 @@ features_default:
   claude_code: true
   antigravity_cli: true
   antigravity_ide: true
+  codex_cli: false
   # Fixed DNS servers on the connections chosen in the picker (roles/dns, group_vars/all/dns.yml)
   dns: false
 

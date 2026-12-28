@@ -63,6 +63,9 @@ alpi_catalog:
 
   # --- Desktop applications ---
   argyllcms:     {fedora: argyllcms, el: ~, deb: argyll}
+  # Flathub everywhere (issue #12): the same version on every distro (5.3 on 2026-12-28, against 5.2
+  # on Fedora 44, 5.0 on Ubuntu 26.04, 4.3 on Debian 13, 4.0 on Ubuntu 24.04)
+  blender:       {all: {flatpak: org.blender.Blender}}
   brave:         {all: [brave-browser, brave-origin], repo: brave-browser}
   google-chrome: {all: {upstream: google-chrome}}   # Google's package sets up its own repository
   chromium:      {all: chromium, ubuntu: {flatpak: org.chromium.Chromium}}   # Ubuntu's is a snap transitional (decision 5)

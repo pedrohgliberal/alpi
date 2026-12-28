@@ -8,3 +8,5 @@ packages_skip: [gh, openlogi]
 # Left empty, as in a custom.yml whose examples are still commented out: null, not "None"
 luks_volumes:
 zsh_aliases_custom:
+# Off by default
+features: {codex_cli: true}
