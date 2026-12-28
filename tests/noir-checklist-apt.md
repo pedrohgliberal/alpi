@@ -1,4 +1,4 @@
-# Hardware checklist: NVIDIA and Steam on noir, Debian 13 and Ubuntu 26.04 (TODO section 5, Phase 5)
+# Hardware checklist: NVIDIA and Steam on noir, Debian 13 and Ubuntu 26.04 (#15)
 
 What VMs cannot cover: the NVIDIA driver on a real hybrid GPU (Debian's 550 built and signed by
 DKMS, Ubuntu's 615 with Canonical's signed modules) and Steam started from the menu landing on the
@@ -116,14 +116,14 @@ switcherooctl list
 - [ ] Start Steam **from the app menu** (not a terminal), let it update and log in. GNOME: the
       menu entry's right-click offers no "Launch using Discrete Graphics Card" (it is already
       the default). 📸
-- [ ] `nvidia-smi` lists `steam` / `steamwebhelper` among the processes. 📸 **This is the TODO item.**
+- [ ] `nvidia-smi` lists `steam` / `steamwebhelper` among the processes. 📸 **This is what #15 asks.**
 - [ ] Control: `steam` started from a terminal does **not** appear in `nvidia-smi` (proves the
       launcher, not something else, picks the GPU). Quit Steam first.
 - [ ] Optional: a game's in-game overlay or `glxinfo -B` run through the launcher's GPU names
       the NVIDIA GPU.
 
 If Steam stays on the integrated GPU: 📸 `switcherooctl list`, `journalctl --user -b | grep -i
-switcheroo`, and note the desktop. The TODO says to drop the copy if switcheroo's offload does not
+switcheroo`, and note the desktop. Issue #15 says to drop the copy if switcheroo's offload does not
 work there.
 
 ## Step 6: cleanup on noir's Fedora

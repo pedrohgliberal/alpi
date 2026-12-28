@@ -1,4 +1,4 @@
-# VM checklist: Debian 13 and Ubuntu 26.04 (TODO section 5, Phase 5)
+# VM checklist: Debian 13 and Ubuntu 26.04 (`TODO-HISTORY.md` section 5)
 
 What containers cannot cover on apt: real Secure Boot and MOK enrollment (DKMS's key on Debian,
 shim-signed's on Ubuntu), modules built or shipped signed and loading, `update-grub` and the GRUB

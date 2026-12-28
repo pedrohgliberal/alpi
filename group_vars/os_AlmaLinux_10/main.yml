@@ -6,7 +6,7 @@ packages_os: [libreoffice]
 # MOK enrollment password (see group_vars/all/secureboot.yml)
 mok_password: "alma-alpi"
 # No akmods: VirtualBox's vboxdrv.sh signs with roles/virtualbox's key, and AlmaLinux's NVIDIA
-# modules come prebuilt, signed by AlmaLinux (whether their CA needs a MOK: TODO.md, section 9)
+# modules come prebuilt, signed by AlmaLinux (whether their CA needs a MOK: issue #17)
 kmod_signer: none
 # roles/nvidia: AlmaLinux's nvidia-kmod-common ships /usr/lib/modprobe.d/nvidia.conf (the nouveau
 # blacklist and its own power options); a file of that name in /etc would replace it

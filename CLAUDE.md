@@ -8,11 +8,12 @@ are in English.
 ## Work status
 
 Skeleton stage (created on 2026-10-05; skeleton done the same day). `PROPOSAL.md` holds the architecture (reviewed by an
-adversarial agent); `TODO.md` holds the work plan (decisions are recorded in `PROPOSAL.md`).
-**Read both before starting.** `TODO.md` lists open items only: when an item is done, move it to
-`TODO-HISTORY.md` in the same commit (decided 2026-10-24: end of its section there, with the date,
-a short summary and the commit, named by its title since a commit cannot contain its own hash;
-what code relies on goes in this file), and remove a section from `TODO.md` once it is empty.
+adversarial agent) and the decisions. **Read it before starting.** The backlog is the repository's
+GitHub issues since 2026-12-28 (`gh issue list`; before that, `TODO.md`): new work gets an issue,
+in English, with what was checked and when, and facts not confirmed yet marked *(check)*. Labels:
+`nvidia`, `needs-hardware`, `needs-vm`, `maintenance`, besides GitHub's own. The commit that
+finishes an item says `Closes #N`; what code relies on goes in this file. `TODO-HISTORY.md` is the
+record of what was done up to that date, no longer added to.
 Record the validation in the commit message.
 
 Decision of 2026-10-05: **new** repo, without AFPI's history. AFPI and AAPI stay active until
@@ -605,10 +606,18 @@ parity; code comes in step by step, ported from them. Changes made there in the 
       Molecule disables shared state and carries on.
     - `Another version of 'containers.podman' … was found`: Fedora's `ansible` package ships one
       under `/usr/lib/python3.*`, the one in `~/.ansible/collections` is used.
-    - Recheck after a Molecule, `ansible-core` or Fedora `ansible` upgrade (tracked in `TODO.md`,
-      "Maintenance"): the CRITICAL line may stop being harmless (Molecule could start requiring
+    - Still to clear (#28): deprecation warnings and a template error, new on 2026-11-11.
+    - After upgrading Molecule (and with it the venv's `ansible-core`, which `tests/run.sh` puts
+      first in `PATH`) or Fedora's `ansible` package, rerun `tests/run.sh full` and recheck this
+      list: the CRITICAL line may stop being harmless (Molecule could start requiring
       `default` or exit non-zero) and the `~/.ansible/collections` copy of `containers.podman`
       must stay the newer one (reinstall with `--force`); the log's version warning shows both.
+      Versions in the full run of 2026-11-11 (AlmaLinux 10 work machine): Molecule 26.11.0 (host
+      pipx, on uv's CPython 3.13.17: ansible-core 2.22 needs 3.13+, EL10 has 3.12), ansible-core
+      2.22.0 (Molecule's venv; 2.21 cannot run modules on Python 3.15, the `fedora:45`/`fedora:46`
+      images'), `containers.podman` 1.21.2 and `community.general` 11.4.10 (user; no system copy
+      there). On 2026-10-06 (Fedora): ansible-core 2.20.7 (system), `containers.podman` 1.21.0
+      (user) vs 1.20.2 (system).
 - The manual podman recipes below remain for quick experiments.
 
 ## Tests — in a container or VM, never on the host

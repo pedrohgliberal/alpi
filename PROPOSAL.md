@@ -364,7 +364,7 @@ Each of these becomes a feature or is guarded by the resolved package set.
 
 ## Decisions (2026-10-24)
 
-Debian 13 and Ubuntu 26.04 LTS (`TODO.md` section 5; drafted in `PLAN-DEBIAN-UBUNTU.md`, reviewed
+Debian 13 and Ubuntu 26.04 LTS (`TODO-HISTORY.md` section 5; drafted in `PLAN-DEBIAN-UBUNTU.md`, reviewed
 by an adversarial agent, removed once these were recorded). Decision 6 of 2026-10-05 still holds:
 a distro is supported only after it passes on a test VM. Targets: Debian 13 "trixie" (kernel
 6.12, GNOME 48 with gnome-terminal / Plasma 6.3, ansible-core 2.19) and Ubuntu 26.04 "Resolute
@@ -444,7 +444,7 @@ Checked in `debian:13` and `ubuntu:26.04` containers on 2026-10-24: NVIDIA, Virt
    GPU of a hybrid laptop. With the NVIDIA driver and Steam selected, ALPI writes a user copy of
    it with `PrefersNonDefaultGPU` and `X-KDE-RunOnDiscreteGpu` and no variables, the mechanism
    decision 1 checked on noir, rebuilt on every run and removed when NVIDIA or Steam goes. Not
-   checked on real NVIDIA hardware with Debian's or Ubuntu's driver yet (TODO, Phase 5).
+   checked on real NVIDIA hardware with Debian's or Ubuntu's driver yet (#15).
 6. **open/close-thevoid are repository aliases.** A fresh install on noir had no `custom.yml`, so
    it lost AFPI's `open-thevoid` / `close-thevoid` (decision of 2026-10-08 moved the UUID there).
    noir's UUID was already public in the repository, and the aliases do nothing harmful where no
@@ -522,7 +522,7 @@ Checked in `debian:13` and `ubuntu:26.04` containers on 2026-10-24: NVIDIA, Virt
    NVIDIA GPU is older). Where `nvidia_open_modules_only` is set (AlmaLinux 10), such a GPU counts
    as not detected: the nvidia feature is off with a message and nouveau stays. Fedora and Debian
    (proprietary modules) are unaffected; Ubuntu's pinned open branch has the same limit and can
-   set the flag once its fallback is decided (TODO section 9). `is_nvidia_pre_turing` is pinned
+   set the flag once its fallback is decided (#25). `is_nvidia_pre_turing` is pinned
    in Molecule with the other hardware flags.
 
 ## Decisions (2026-11-17)

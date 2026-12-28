@@ -1,9 +1,11 @@
 # TODO history — ALPI
 
-Done items moved out of `TODO.md`, in its section order, each with the date it was finished and
-its commit. Newer entries go at the end of their section; a new section is added when `TODO.md`
-closes one. Rebuilt on 2026-10-24 from `TODO.md`'s git history (items edited over time keep their
-final wording; the VM checklist steps live in `tests/vm-checklist.md`).
+Closed on 2026-12-28, when the backlog moved to the
+[issues](https://github.com/pedrohgliberal/alpi/issues): what was done after that is in the closed
+issues and the git log. Done items moved out of `TODO.md`, in its section order, each with the date
+it was finished and its commit. Newer entries went at the end of their section. Rebuilt on
+2026-10-24 from `TODO.md`'s git history (items edited over time keep their final wording; the VM
+checklist steps live in `tests/vm-checklist.md`).
 
 ## 0. Open decisions
 

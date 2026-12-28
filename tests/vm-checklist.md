@@ -1,4 +1,4 @@
-# VM checklist (TODO section 4: "VM with EFI + Secure Boot"; section 8: Fedora 45)
+# VM checklist (`TODO-HISTORY.md` section 4: "VM with EFI + Secure Boot"; section 8: Fedora 45)
 
 What containers cannot cover: real Secure Boot and MOK enrollment, module builds and signing,
 `dracut`, the reboot gate on a real kernel, GRUB, the transient hostname, and desktop sessions.
@@ -117,7 +117,7 @@ ansible-playbook site.yml -K 2>&1 | tee run2.log
       is there. 📸 (phone photo of the `e` screen).
 - [ ] **Codecs:** `rpm -q ffmpeg` installed, `rpm -q ffmpeg-free` not; `rpm -q
       vlc-plugins-freeworld libheif-freeworld` both installed. (If the name check stopped the run on
-      `libheif-freeworld`, see `TODO.md`, Maintenance: RPM Fusion's rebuild lags Fedora/EPEL; it
+      `libheif-freeworld`, see `TODO-HISTORY.md`, Maintenance: RPM Fusion's rebuild lags Fedora/EPEL; it
       resolved on Fedora 45 in containers on 2026-11-07.)
 - [ ] **ClamAV:** `systemctl is-active clamav-freshclam` → active.
 - [ ] **Flatpaks:** `flatpak list --app` has the defaults (EL also Telegram, Drawy, Inkscape and

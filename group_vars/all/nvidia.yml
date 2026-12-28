@@ -15,7 +15,7 @@ nvidia_kwin_igpu_device: /dev/dri/igpu-card
 # stays false and KWin is left alone; this applies the fix anyway (custom.yml). On a desktop whose
 # monitor is on the NVIDIA card it would leave Plasma on a GPU with no screen.
 nvidia_kwin_igpu_force: false
-# Off by default until tested on hardware (TODO 9): also hand KWin the NVIDIA card, second in
+# Off by default until tested on hardware (#20): also hand KWin the NVIDIA card, second in
 # KWIN_DRM_DEVICES (the first stays the primary), for external ports wired to the NVIDIA GPU. A
 # second rule names it /dev/dri/nvidia-card; the link appears once nvidia-drm loads, so the run
 # after the reboot adds it.
