@@ -1,6 +1,7 @@
 """Unit tests for update.sh, against throwaway git repositories (an 'origin' and a clone of it)
 in tmp_path. Nothing touches the real clone."""
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -41,7 +42,8 @@ def repos(tmp_path):
 
 
 def update(clone, *args):
-    return subprocess.run(["./update.sh", *args], cwd=clone, capture_output=True, text=True)
+    return subprocess.run(["./update.sh", *args], cwd=clone, capture_output=True, text=True,
+                          env={**os.environ, "LC_ALL": "C"})
 
 
 def test_goes_to_the_newest_release_by_version(repos):
@@ -143,6 +145,94 @@ def test_a_failed_download_is_explained(repos, tmp_path):
     r = update(clone)
     assert r.returncode == 1
     assert "Could not download" in r.stdout and "Nothing changed" in r.stdout
+    assert "does not appear to be a git repository" in r.stdout
+    assert "--force" not in r.stdout
+
+
+@pytest.fixture
+def moved_tag(repos):
+    """v1.0.0 points to another commit in origin than in the clone; origin's main is ahead."""
+    origin, clone = repos
+    git(origin, "tag", "v1.0.0")
+    git(clone, "fetch", "-q", "--tags")
+    commit(origin, "newer")
+    git(origin, "tag", "-f", "v1.0.0")
+    return origin, clone
+
+
+def test_a_moved_tag_is_a_warning_and_main_is_updated(moved_tag):
+    """git fetch --quiet fails without a word here (issue #8)."""
+    origin, clone = moved_tag
+    r = update(clone, "main")
+    assert r.returncode == 0, r.stdout
+    assert "WARNING" in r.stdout and "ERROR" not in r.stdout
+    assert "were kept:\n      v1.0.0\n" in r.stdout
+    assert git(clone, "rev-parse", "HEAD") == git(origin, "rev-parse", "main")
+
+
+def test_a_moved_tag_does_not_hold_back_a_newer_release(moved_tag):
+    origin, clone = moved_tag
+    newest = commit(origin, "next")
+    git(origin, "tag", "v1.1.0")
+    r = update(clone)
+    assert r.returncode == 0, r.stdout
+    assert "were kept:" in r.stdout and "On release v1.1.0" in r.stdout
+    assert git(clone, "rev-parse", "HEAD") == newest
+
+
+def test_a_moved_tag_does_not_hold_back_a_release_of_a_known_commit(moved_tag):
+    """The release is tagged after the clone already had its commit: nothing else to download."""
+    origin, clone = moved_tag
+    git(clone, "fetch", "-q", "--no-tags", "origin")
+    git(origin, "tag", "v1.1.0")
+    r = update(clone)
+    assert r.returncode == 0 and "On release v1.1.0" in r.stdout
+
+
+def test_a_moved_newest_release_is_kept_until_the_command_shown_is_run(moved_tag):
+    origin, clone = moved_tag
+    kept = git(clone, "rev-parse", "v1.0.0")
+    r = update(clone)
+    assert r.returncode == 0, r.stdout
+    assert "git fetch --tags --force origin" in r.stdout
+    assert git(clone, "rev-parse", "HEAD") == kept
+    git(clone, "fetch", "--tags", "--force", "origin")
+    r = update(clone)
+    assert r.returncode == 0 and "WARNING" not in r.stdout
+    assert git(clone, "rev-parse", "HEAD") == git(origin, "rev-parse", "v1.0.0")
+
+
+def test_a_moved_tag_does_not_hide_another_failure(moved_tag):
+    """origin/main cannot be written (its lock is taken): an error, besides the tag."""
+    _, clone = moved_tag
+    (clone / ".git" / "refs" / "remotes" / "origin" / "main.lock").write_text("")
+    r = update(clone, "main")
+    assert r.returncode == 1
+    assert "Could not download" in r.stdout
+    assert "origin/main" in r.stdout.split("git says:")[1]
+
+
+def test_a_silent_git_failure_gives_the_exit_status(repos, tmp_path):
+    _, clone = repos
+    shim = tmp_path / "bin" / "git"
+    shim.parent.mkdir()
+    shim.write_text(f'#!/bin/bash\n[ "$1" = fetch ] && exit 7\nexec {shutil.which("git")} "$@"\n')
+    shim.chmod(0o755)
+    r = subprocess.run(["./update.sh"], cwd=clone, capture_output=True, text=True,
+                       env={**os.environ, "LC_ALL": "C", "PATH": f"{shim.parent}:{os.environ['PATH']}"})
+    assert r.returncode == 1
+    assert "git gave no reason (exit status 7)" in r.stdout
+
+
+def test_a_main_with_its_own_commits_is_explained(repos):
+    origin, clone = repos
+    mine = commit(clone, "mine")
+    commit(origin, "theirs")
+    r = update(clone, "main")
+    assert r.returncode == 1
+    assert "Could not switch to the latest commit of main" in r.stdout
+    assert "Not possible to fast-forward" in r.stdout
+    assert git(clone, "rev-parse", "HEAD") == mine
 
 
 def test_a_clashing_local_change_is_explained_and_kept(repos):
@@ -154,5 +244,6 @@ def test_a_clashing_local_change_is_explained_and_kept(repos):
     r = update(clone)
     assert r.returncode == 1
     assert "Could not switch to release v1.0.0" in r.stdout and "git stash" in r.stdout
+    assert "log.txt" in r.stdout.split("git says:")[1]
     assert git(clone, "rev-parse", "HEAD") == before
     assert (clone / "log.txt").read_text() == "mine\n"

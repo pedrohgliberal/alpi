@@ -71,9 +71,29 @@ next_steps() {
     fi
 }
 
-# After a failed switch; git's own message is right above
+# git with its output kept for git_reason. Not with --quiet, which also hides some reasons: a fetch
+# that refuses to replace a tag then fails without a word. In English, as this script, whatever the
+# system's language: the reason is also searched below.
+run_git() {
+    git_status=0
+    git_output=$(LC_ALL=C git "$@" 2>&1) || git_status=$?
+    return "$git_status"
+}
+
+# Why the last run_git failed, in git's words
+git_reason() {
+    local line
+    if [ -z "$git_output" ]; then
+        detail "git gave no reason (exit status $git_status)."
+        return
+    fi
+    detail "git says:"
+    while IFS= read -r line; do detail "  $line"; done <<< "$git_output"
+}
+
 switch_failed() {
-    error "Could not switch to $1; git's message above says why."
+    error "Could not switch to $1."
+    git_reason
     detail "The clone is now at: $(position)"
     detail "If files changed here are in the way, set them aside with 'git stash', run"
     detail "this script again, and bring them back with 'git stash pop'."
@@ -99,16 +119,28 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
 fi
 
 prompt "Looking for new releases and commits in $(git remote get-url origin)..."
-if ! git fetch --quiet --tags origin; then
-    error "Could not download from the repository; git's message above says why."
+fetched=true
+run_git fetch --tags origin || fetched=false
+if [[ $git_output == *"would clobber existing tag"* ]]; then
+    warn "These tags differ from the repository's; the ones in this clone were kept:"
+    sed -n 's/^ ! \[rejected\] *\([^ ]*\) .*would clobber existing tag.*/      \1/p' <<< "$git_output"
+    detail "To take the repository's, run 'git fetch --tags --force origin', then this script again."
+    # Refusing one tag, git saves nothing, not even what it lists as updated. Without --tags it
+    # brings main and the new tags on it, and leaves the existing ones alone.
+    fetched=true
+    run_git fetch origin || fetched=false
+fi
+if [ "$fetched" = false ]; then
+    error "Could not download from the repository."
+    git_reason
     detail "Nothing changed: the clone is still at $(position)."
     exit 1
 fi
 
 if [ "${1:-release}" = main ]; then
     prompt "Switching to main, the development line, and getting its latest commits..."
-    git checkout --quiet main || switch_failed "main"
-    git pull --quiet --ff-only || switch_failed "the latest commit of main"
+    run_git checkout main || switch_failed "main"
+    run_git pull --ff-only || switch_failed "the latest commit of main"
     report_changes "$old"
     success "On main ($(git log -1 --format='%h %s'))."
     detail "Its latest commits may not be in a release yet. './update.sh' goes back to the"
@@ -123,7 +155,7 @@ if [ -z "$latest" ]; then
     exit 1
 fi
 prompt "The newest release is $latest, from $(git log -1 --format=%cs "$latest"). Switching to it..."
-git -c advice.detachedHead=false checkout --quiet "$latest" || switch_failed "release $latest"
+run_git -c advice.detachedHead=false checkout "$latest" || switch_failed "release $latest"
 report_changes "$old"
 success "On release $latest."
 detail "Releases are the tested versions. './update.sh main' follows the latest commits instead."
