@@ -697,3 +697,5 @@ GNOME; not measured yet)*. Today this covers Drawy: Fedora's package, Flathub el
    the last run, and removes one in `packages_absent`. It runs only for the clone's owner, since the
    playbook sets up whoever runs it.
 6. **A newer ALPI is only reported.** The Antigravity IDE and ProtoFlow update themselves.
+7. **ALPI's part shows only what changes, fails or warns.** The playbook run by hand still shows
+   every task. An unreachable forge is a warning, or it would look like nothing to update.

@@ -809,10 +809,22 @@ def alpi_dns_plan(reads, ipv4, ipv6, on, active=""):
     return plan
 
 
+def alpi_warning(message):
+    """The message, also printed at once as a warning: full-update hides 'ok' results
+    (ANSIBLE_DISPLAY_OK_HOSTS), a debug's message with them. Not Display.warning(): since
+    ansible-core 2.19 a task's warnings belong to its result and are hidden with it."""
+    from ansible import constants  # here: pick.py loads this file without Ansible
+    from ansible.utils.display import Display
+
+    Display().display(f"[WARNING]: {message}", color=constants.COLOR_WARN)
+    return message
+
+
 class FilterModule(object):
     def filters(self):
         return {
             "alpi_resolve": alpi_resolve,
+            "alpi_warning": alpi_warning,
             "alpi_support": alpi_support,
             "alpi_apt_components": alpi_apt_components,
             "alpi_apt_simulation": alpi_apt_simulation,

@@ -34,8 +34,8 @@
     - name: Upstream | {{ upstream_id }}, GitHub unreachable
       ansible.builtin.debug:
         msg: >-
-          Could not query {{ upstream.release_api }} (status {{ _up_api.status | default('n/a') }});
-          {{ upstream_id }} not installed.
+          {{ ('Could not query ' ~ upstream.release_api ~ ' (status ' ~ _up_api.status | default('n/a') ~ '); '
+              ~ upstream_id ~ ' not installed.') | alpi_warning }}
       when: not _up_program.stat.exists and _up_api.status | default(0) != 200
 
     - name: Upstream | {{ upstream_id }}, install

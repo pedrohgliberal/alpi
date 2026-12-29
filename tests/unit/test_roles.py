@@ -42,3 +42,12 @@ def test_task_names_render_when_the_task_is_skipped():
                 if re.match(r"\s*_", expression) and "default(" not in expression:
                     bad.append(f"{path.relative_to(ROOT)}: {task['name']}")
     assert not bad, bad
+
+
+def test_an_unreachable_forge_is_a_warning():
+    """full-update hides 'ok' results, a debug's message with them; a warning still shows."""
+    notes = [(path.name, task["ansible.builtin.debug"]["msg"])
+             for path in sorted((ROOT / "roles/upstream/tasks").glob("*.yml"))
+             for task in tasks_in(yaml.safe_load(path.read_text()))
+             if "Could not query" in str(task.get("ansible.builtin.debug", ""))]
+    assert len(notes) == 4 and all("| alpi_warning }}" in msg for _, msg in notes), notes

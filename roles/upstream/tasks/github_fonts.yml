@@ -21,8 +21,8 @@
     - name: Upstream | {{ upstream_id }}, GitHub unreachable
       ansible.builtin.debug:
         msg: >-
-          Could not query {{ upstream.release_api }} (status {{ _up_api.status | default('n/a') }});
-          keeping the installed {{ upstream_id }}, if any.
+          {{ ('Could not query ' ~ upstream.release_api ~ ' (status ' ~ _up_api.status | default('n/a') ~ '); '
+              ~ 'keeping the installed ' ~ upstream_id ~ ', if any.') | alpi_warning }}
       when: _up_api.status | default(0) != 200
 
     - name: Upstream | {{ upstream_id }}, update

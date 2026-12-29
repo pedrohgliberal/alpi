@@ -191,6 +191,12 @@ def test_the_vaults_password_is_asked_only_with_a_vault(tmp_path):
     assert ran[1:3] == [f"{PLAYBOOK} --ask-vault-pass", "False"]
 
 
+def test_alpis_programs_show_only_what_changes(tmp_path):
+    m = Machine(tmp_path)
+    m.command("ansible-playbook", f'echo "$ANSIBLE_DISPLAY_OK_HOSTS $ANSIBLE_DISPLAY_SKIPPED_HOSTS $ANSIBLE_DISPLAY_INCLUDED_HOSTS" >> "{m.log}"')
+    assert m.run()[1:3] == [PLAYBOOK, "False False False"]
+
+
 def test_an_argument_or_sudo_updates_nothing(tmp_path):
     m = Machine(tmp_path)
     assert m.run("--help") == [] and m.rc == 0 and "Usage" in m.out

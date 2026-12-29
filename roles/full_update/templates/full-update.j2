@@ -112,6 +112,8 @@ alpi_programs() (
     if [ ! -t 0 ] || [ "$EUID" -eq 0 ] || sudo -k -n true 2>/dev/null; then
         export ANSIBLE_BECOME_ASK_PASS=False
     fi
+    # Only what changes, fails or warns; run the playbook itself for every task
+    export ANSIBLE_DISPLAY_OK_HOSTS=False ANSIBLE_DISPLAY_SKIPPED_HOSTS=False ANSIBLE_DISPLAY_INCLUDED_HOSTS=False
     ansible-playbook "${args[@]}"
 )
 
