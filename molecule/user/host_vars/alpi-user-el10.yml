@@ -9,4 +9,4 @@ packages_skip: [gh, openlogi]
 luks_volumes:
 zsh_aliases_custom:
 # Off by default
-features: {codex_cli: true}
+features: {codex_cli: true, opencode_cli: true, herdr: true}

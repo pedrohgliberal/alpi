@@ -1,17 +1,20 @@
 ---
 # The command-line tools with a vendor's installer: the feature, its script and the command it
-# leaves in ~/.local/bin
+# leaves in ~/.local/bin. 'args': the script's options; 'path': where it puts the program (in the
+# home) when that is not ~/.local/bin, which then gets a link
 ai_tools_installers:
   - { feature: claude_code, url: "{{ claude_install_script_url }}", bin: claude }
   - { feature: antigravity_cli, url: "{{ antigravity_install_script_url }}", bin: agy }
   - { feature: codex_cli, url: "{{ codex_install_script_url }}", bin: codex }
+  - { feature: opencode_cli, url: "{{ opencode_install_script_url }}", bin: opencode, args: --no-modify-path, path: .opencode/bin/opencode }
+  - { feature: herdr, url: "{{ herdr_install_script_url }}", bin: herdr }
 
 # Packages the selected tools need, installed by this role so they do not depend on the base
-# list: curl for the installer scripts; tar and gzip for Codex's; FUSE 2 (fuse2_package, group_vars/family_*) to run the AppImage and desktop-file-utils for the
+# list: curl for the installer scripts; tar and gzip for Codex's and OpenCode's; FUSE 2 (fuse2_package, group_vars/family_*) to run the AppImage and desktop-file-utils for the
 # menu entry's URL handler (the IDE's login callback, antigravity://); apparmor (apparmor_parser) for
 # the IDE's profile where it needs one.
 ai_tools_deps: >-
-  {{ (['curl'] if alpi_feature.claude_code or alpi_feature.antigravity_cli or alpi_feature.codex_cli else [])
-     + (['tar', 'gzip'] if alpi_feature.codex_cli else [])
+  {{ (['curl'] if ai_tools_installers | map(attribute='feature') | map('extract', alpi_feature) | select | list else [])
+     + (['tar', 'gzip'] if alpi_feature.codex_cli or alpi_feature.opencode_cli else [])
      + ([fuse2_package, 'desktop-file-utils'] if alpi_feature.antigravity_ide else [])
      + (['apparmor'] if alpi_feature.antigravity_ide and ai_tools_apparmor_userns else []) }}

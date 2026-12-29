@@ -37,8 +37,8 @@ def ids(items):
 def test_fedora_lists_everything_but_hardware_and_feature_packages():
     data, (features, packages) = real_choices("Fedora", "45")
     assert ids(features) == ["steam", "clamav", "virtualbox", "claude_code", "antigravity_cli",
-                             "antigravity_ide", "codex_cli", "dns"]
-    assert [c.id for c in features if not c.default] == ["codex_cli", "dns"]
+                             "antigravity_ide", "codex_cli", "opencode_cli", "herdr", "dns"]
+    assert [c.id for c in features if not c.default] == ["codex_cli", "opencode_cli", "herdr", "dns"]
     owned = {i for v in data["feature_packages"].values() for i in v}
     assert not owned & set(ids(packages))
     assert {"vim", "chkrootkit", "multimedia", "telegram"} <= set(ids(packages))
@@ -50,7 +50,7 @@ def test_features_without_packages_are_listed_with_their_description():
     for distro, major in (("Fedora", "44"), ("AlmaLinux", "10")):
         data, (features, _) = real_choices(distro, major)
         labels = {c.id: c.label for c in features}
-        for name in ("claude_code", "antigravity_cli", "antigravity_ide", "codex_cli", "clamav"):
+        for name in ("claude_code", "antigravity_cli", "antigravity_ide", "codex_cli", "opencode_cli", "herdr", "clamav"):
             assert labels[name] == data["picker_descriptions"][name]
 
 
@@ -92,13 +92,15 @@ def test_blender_optional_from_flathub_everywhere(distro, major):
 
 
 @pytest.mark.parametrize("distro, major, kicad", [
-    ("Fedora", "44", "kicad"), ("Fedora", "45", "kicad"), ("AlmaLinux", "10", "flatpak org.kicad.KiCad"),
+    ("Fedora", "44", "kicad, kicad-doc"), ("Fedora", "45", "kicad, kicad-doc"), ("AlmaLinux", "10", "flatpak org.kicad.KiCad"),
     ("Debian", "13", "flatpak org.kicad.KiCad"), ("Ubuntu", "24", "flatpak org.kicad.KiCad"),
     ("Ubuntu", "26", "flatpak org.kicad.KiCad")])
 def test_pcb_design_apps_optional(distro, major, kicad):
     _, (_, packages) = real_choices(distro, major)
     rows = {c.id: (c.detail, c.default) for c in packages}
     assert rows["kicad"] == (kicad, False)
+    # Only Fedora splits the 3D models off
+    assert rows.get("kicad-packages3d") == (("kicad-packages3d", False) if distro == "Fedora" else None)
     assert rows["protoflow"] == ("upstream protoflow", False)
 
 

@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 import pick  # noqa: E402
 
 UPDATES = ["flatpak update -y", "npm update -g", "pipx upgrade-all", "uv tool upgrade --all", "claude update",
-           "agy update", "codex update", "opencode upgrade"]
+           "agy update", "codex update", "opencode upgrade", "herdr update"]
 
 
 def run(tmp_path, commands, own_prefix=True, shell="bash", distro=("Fedora", "44"), failing=()):

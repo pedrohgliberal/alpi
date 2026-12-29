@@ -8,7 +8,7 @@
 picker_groups:
   - title: System tools
     ids: [7zip, btop, curl, fastfetch, hwinfo, lm-sensors, nvtop, openlogi, testdisk, tmux, tuptime,
-          unrar, unzip, vim, neovim, ripgrep, fd-find, wl-clipboard, zellij, zsh]
+          unrar, unzip, vim, neovim, ripgrep, fd-find, wl-clipboard, zellij, herdr, zsh]
   - title: Security
     ids: [clamav, chkrootkit, lynis, rkhunter, unhide]
   - title: Internet & chat
@@ -19,10 +19,10 @@ picker_groups:
     ids: [inkscape, drawy, imagemagick, potrace, argyllcms, displaycal, gpu-screen-recorder,
           spotify, blender]
   - title: Electronics
-    ids: [kicad, protoflow]
+    ids: [kicad, kicad-packages3d, protoflow]
   - title: Development
     ids: [git, gh, tea, forgejo-cli, vscode, nodejs, python3-pip, pipx, uv, shellcheck, google-colab-cli,
-          claude_code, antigravity_cli, antigravity_ide, codex_cli]
+          claude_code, antigravity_cli, antigravity_ide, codex_cli, opencode_cli]
   - title: Gaming & virtualization
     ids: [steam, virtualbox]
   # Only the running desktop's ids are listed
@@ -56,6 +56,7 @@ picker_descriptions:
   fd-find: Fast file finder (fd)
   wl-clipboard: Wayland clipboard from the terminal (wl-copy, wl-paste)
   zellij: Zellij, terminal multiplexer with panes and tabs
+  herdr: herdr, terminal multiplexer for AI agents (official installer, ~/.local/bin/herdr)
   zsh: Z shell, with Oh My Zsh
   # Security
   clamav: ClamAV antivirus, with signature updates
@@ -92,6 +93,7 @@ picker_descriptions:
   # Electronics
   blender: Blender, 3D modelling, animation and rendering
   kicad: KiCad, schematics and circuit boards (PCB)
+  kicad-packages3d: 3D models for KiCad (3 GB)
   protoflow: ProtoFlow, PCB design with AI (closed source, updates itself)
   # Development
   git: Git version control
@@ -108,6 +110,7 @@ picker_descriptions:
   claude_code: Claude Code CLI (native installer, ~/.local/bin/claude)
   antigravity_cli: Antigravity CLI (native installer, ~/.local/bin/agy)
   codex_cli: OpenAI Codex CLI (standalone installer, ~/.local/bin/codex)
+  opencode_cli: OpenCode CLI (official installer, ~/.local/bin/opencode)
   antigravity_ide: Antigravity IDE (AppImage in ~/wks/tools/antigravity, menu entry)
   # Gaming & virtualization
   steam: Steam games

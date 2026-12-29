@@ -21,6 +21,8 @@
     claude_install_script_url: http://127.0.0.1:8765/claude-install.sh
     antigravity_install_script_url: http://127.0.0.1:8765/agy-install.sh
     codex_install_script_url: http://127.0.0.1:8765/codex-install.sh
+    opencode_install_script_url: http://127.0.0.1:8765/opencode-install.sh
+    herdr_install_script_url: http://127.0.0.1:8765/herdr-install.sh
     antigravity_ide_manifest_url: http://127.0.0.1:8765/manifest/latest-x64-linux.yml
   tasks:
     - name: Desktop | Environment setup

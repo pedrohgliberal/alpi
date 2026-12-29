@@ -1,6 +1,6 @@
 ---
-# Off by default: on here, so that its installer's URL is checked
-features: {codex_cli: true}
+# Off by default: on here, so that their installers' URLs are checked
+features: {codex_cli: true, opencode_cli: true, herdr: true}
 # Optional apps, their names checked here (KiCad and Blender are too big to install in a test)
 packages_add: [kicad, protoflow, blender]
 
@@ -19,7 +19,7 @@ _golden:
     com.slack.Slack, com.spotify.Client, com.rtosta.zapzap, us.zoom.Zoom, org.zotero.Zotero, org.libreoffice.LibreOffice,
     org.gtk.Gtk3theme.Breeze, org.kde.kpat, com.markopejic.downloader,
     com.mattjakeman.ExtensionManager, de.haeckerfelix.Fragments, com.github.unrud.VideoDownloader]
-  features: {amd: true, antigravity_cli: true, antigravity_ide: true, asus: true, claude_code: true, codex_cli: true, clamav: true,
+  features: {amd: true, antigravity_cli: true, antigravity_ide: true, asus: true, claude_code: true, codex_cli: true, opencode_cli: true, herdr: true, clamav: true,
     dns: false, intel: true, nvidia: true, steam: true, virtualbox: true}
   repos: [crb, epel, rpmfusion-free, rpmfusion-nonfree, brave-browser, gh-cli, code, virtualbox, almalinux-nvidia]
   unavailable: [gstreamer1-plugins-bad-free-extras, chkrootkit, unhide, argyllcms, steam, asusctl,

@@ -31,7 +31,7 @@ _golden:
   absent: []
   unavailable: [gstreamer1-plugins-bad-free-extras, vlc-plugins-freeworld, asusctl, supergfxctl, asusctl-rog-gui,
     mesa-va-drivers-freeworld]
-  features: {amd: true, antigravity_cli: true, antigravity_ide: true, asus: true, claude_code: true, codex_cli: false, clamav: true,
+  features: {amd: true, antigravity_cli: true, antigravity_ide: true, asus: true, claude_code: true, codex_cli: false, opencode_cli: false, herdr: false, clamav: true,
     dns: false, intel: true, nvidia: true, steam: true, virtualbox: true}
   repos: [brave-browser, gh-cli, code, virtualbox]
   # KDE forced with KWin 6.3.6: the cedilla layer is on, as on EL10

@@ -7,4 +7,4 @@ api_keys: |
 # gh not selected: the login reminder does not run
 packages_skip: [gh]
 # Off by default
-features: {codex_cli: true}
+features: {codex_cli: true, opencode_cli: true, herdr: true}

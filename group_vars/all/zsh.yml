@@ -53,6 +53,10 @@ zsh_aliases:
     cmd: cd ~/wks; clear; codex
     description: Codex CLI in ~/wks
     requires: codex_cli
+  opencodecli:
+    cmd: cd ~/wks; clear; opencode
+    description: OpenCode in ~/wks
+    requires: opencode_cli
   antigravity-ide:
     cmd: "\"{{ antigravity_ide_dir }}/antigravity\"{{ (' ' ~ cedilla_ozone_flag) if alpi_cedilla_xwayland | default(false) else '' }}"
     description: Antigravity IDE from the shell
@@ -99,6 +103,7 @@ zsh_full_update_cmds:
   agy: agy update
   codex: codex update
   opencode: opencode upgrade
+  herdr: herdr update
 zsh_full_update_tools: "{% for cmd, update in zsh_full_update_cmds.items() %}command -v {{ cmd }} >/dev/null && {{ update }}; {% endfor %}"
 # After dnf/apt: whether ALPI itself has something newer (changes nothing). The clone this playbook
 # ran from, skipped if it was moved or deleted since.

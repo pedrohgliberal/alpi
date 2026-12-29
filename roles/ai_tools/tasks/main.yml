@@ -12,12 +12,22 @@
         name: "{{ ai_tools_deps }}"
         state: present
 
-    # Each installer downloads a checksummed binary into the user's home; pipefail so a failed
+    # Each installer downloads a binary into the user's home (checksummed, but for OpenCode's); pipefail so a failed
     # download fails the task instead of feeding bash an empty script. Claude's installer refuses
     # to run as root under sudo, hence the user and HOME.
     - name: AI tools | Install with the vendor's installer
       ansible.builtin.shell:
-        cmd: "set -o pipefail; curl -fsSL {{ item.url | quote }} | bash"
+        cmd: |
+          set -eo pipefail
+          {% if item.path is defined %}
+          if [ ! -x {{ item.path | quote }} ]; then
+          {% endif %}
+          curl -fsSL {{ item.url | quote }} | bash -s -- {{ item.args | default('') }}
+          {% if item.path is defined %}
+          fi
+          mkdir -p .local/bin
+          ln -s ../../{{ item.path | quote }} .local/bin/{{ item.bin | quote }}
+          {% endif %}
         executable: /bin/bash
         chdir: "{{ user_home }}"
         creates: "{{ user_home }}/.local/bin/{{ item.bin }}"
@@ -29,7 +39,7 @@
       loop_control:
         label: "{{ item.feature }}"
       when: alpi_feature[item.feature]
-      tags: [claude, antigravity, codex]
+      tags: [claude, antigravity, codex, opencode, herdr]
 
     - name: AI tools | Antigravity IDE
       ansible.builtin.import_tasks: antigravity_ide.yml

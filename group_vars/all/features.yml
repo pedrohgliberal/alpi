@@ -22,6 +22,8 @@ features_default:
   antigravity_cli: true
   antigravity_ide: true
   codex_cli: false
+  opencode_cli: false
+  herdr: false
   # Fixed DNS servers on the connections chosen in the picker (roles/dns, group_vars/all/dns.yml)
   dns: false
 

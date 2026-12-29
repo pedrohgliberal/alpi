@@ -202,7 +202,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   family's `zsh_aliases_family` and the distro's `zsh_aliases_os`, a later layer winning a name
   (`full-update`, per distro on dnf and per family on apt, where it ends with `roles/update`'s
   reboot signals; it runs `zsh_full_update_tools`: each update in
-  `zsh_full_update_cmds` (flatpak, npm, pipx, uv, claude, agy, codex, opencode) whose command is in
+  `zsh_full_update_cmds` (flatpak, npm, pipx, uv, claude, agy, codex, opencode, herdr) whose command is in
   `PATH` when it runs, then after the system `zsh_full_update_alpi`: `./update.sh check` in the
   clone the playbook ran from, which only reports a newer ALPI; whole alias run with stand-ins in
   `tests/unit/test_full_update.py`), each
@@ -259,8 +259,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   (`ubuntu2404-personal` also injects `six` into it).
 - `roles/ai_tools` (after `zsh`: the Antigravity CLI's shell setup edits `.zshrc`, which must
   already come from the Oh My Zsh template; skipped when the user is root): features without
-  catalog packages, so gated on `alpi_feature` itself (no ids to gate on), `claude_code`, `antigravity_cli`, `codex_cli` (off by default; `ai_tools_installers` in the role's vars: vendor installers piped to bash as the user
-  with `HOME` set, `creates` the binary in `~/.local/bin`; the tools update themselves) and
+  catalog packages, so gated on `alpi_feature` itself (no ids to gate on), `claude_code`, `antigravity_cli`, `codex_cli`, `opencode_cli`, `herdr` (these three off by default; `ai_tools_installers` in the role's vars: vendor installers piped to bash as the user
+  with `HOME` set, `creates` the binary in `~/.local/bin`, or a link there to `path` (OpenCode); the tools update themselves) and
   `antigravity_ide` (AppImage into `antigravity_ide_dir` only when missing, from the update
   manifest via `alpi_appimage_release`: base64 sha512 to hex; icon extracted with
   `--appimage-extract`, which returns 0 even when nothing matches; the vendor's files are named
