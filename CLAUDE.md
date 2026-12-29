@@ -611,8 +611,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     `SCENARIO RECAP`: after a failed step Molecule runs cleanup and the recap can still say
     `failed=0` (a non-zero `missing=` is the hint). This hid an idempotence failure on
     2026-10-06. `tests/run.sh` checks both.
-  - Expected noise in a green log (checked 2026-10-06, again 2026-10-24 with Molecule 26.10.0;
-    no `DEPRECATION` warnings left):
+  - Expected noise in a green log (checked 2026-12-29, Molecule 26.12.0, ansible-core 2.22.1; no
+    `DEPRECATION` warnings and no template errors: a new one is ALPI's, to be fixed):
     - `fatal:` / `[ERROR]: Task failed` lines in `failures`: each case fails on purpose and
       `shared/expect_failure.yml` asserts the message (a case that does not fail, or fails with
       another message, turns the scenario red).
@@ -620,7 +620,14 @@ parity; code comes in step by step, ported from them. Changes made there in the 
       Molecule disables shared state and carries on.
     - `Another version of 'containers.podman' … was found`: Fedora's `ansible` package ships one
       under `/usr/lib/python3.*`, the one in `~/.ansible/collections` is used.
-    - Still to clear (#28): deprecation warnings and a template error, new on 2026-11-11.
+    - `Module remote_tmp … did not exist` (`catalog`, `user`) and `Skipped '…' path … is not a
+      directory` (`upstream`'s verify, looking for what must be gone).
+    - Only with plain `molecule`: the `oneline` and `tree` callbacks' deprecation. Molecule starts
+      with `ansible-config dump` (ansible-compat), which loads every callback plugin. `tests/run.sh`
+      turns deprecations off for Molecule itself; `.config/molecule/config.yml` turns them on for
+      the playbooks.
+    - A task's name is rendered even when the task is skipped: a block's `_variable` in it needs a
+      `default` (`tests/unit/test_roles.py`), or Ansible prints a template error.
     - After upgrading Molecule (and with it the venv's `ansible-core`, which `tests/run.sh` puts
       first in `PATH`) or Fedora's `ansible` package, rerun `tests/run.sh full` and recheck this
       list: the CRITICAL line may stop being harmless (Molecule could start requiring

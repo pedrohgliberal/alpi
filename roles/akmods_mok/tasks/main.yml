@@ -19,12 +19,12 @@
         name: "{{ _signer.packages }}"
         state: present
 
-    - name: MOK | Generate the {{ _signer.label }} signing key pair
+    - name: MOK | Generate the {{ _signer.label | default('module') }} signing key pair
       ansible.builtin.command:
         argv: "{{ _signer.generate }}"
         creates: "{{ _signer.key_der }}"
 
-    - name: MOK | Enroll the {{ _signer.label }} key
+    - name: MOK | Enroll the {{ _signer.label | default('module') }} key
       ansible.builtin.include_tasks: enroll.yml
       vars:
         mok_key_der: "{{ _signer.key_der }}"

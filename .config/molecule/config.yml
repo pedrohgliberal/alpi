@@ -20,6 +20,8 @@ provisioner:
   env:
     # site.yml targets localhost unless this is set; molecule/shared/converge.yml checks it
     ALPI_TARGET: all
+    # tests/run.sh switches it off for Molecule itself: ALPI's own deprecations must show
+    ANSIBLE_DEPRECATION_WARNINGS: "True"
     ANSIBLE_FILTER_PLUGINS: ${MOLECULE_PROJECT_DIRECTORY}/filter_plugins
     ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/roles
   inventory:

@@ -81,7 +81,7 @@
                   register: _up_tmp
 
                 # Codeberg is slow at times: over get_url's default 10 s without an answer (2026-12-27)
-                - name: Upstream | {{ upstream_id }}, download {{ _up_release.name }}
+                - name: Upstream | {{ upstream_id }}, download {{ _up_release.name | default('release') }}
                   ansible.builtin.get_url:
                     url: "{{ _up_release.url }}"
                     dest: "{{ _up_tmp.path }}/{{ _up_release.name }}"

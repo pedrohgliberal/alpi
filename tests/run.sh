@@ -67,7 +67,9 @@ if "$PYTHON" -m pytest -q tests/unit; then results+=("pytest: ok"); else results
 run_scenario() {
     local s=$1 start=$SECONDS rc took
     # Piped: Ansible refuses to run with non-blocking stdio in some terminals/harnesses.
-    molecule test -s "$s" 2>&1 | cat > "$LOGS/$s.log"
+    # Molecule starts with 'ansible-config dump', which loads every callback plugin and prints the
+    # deprecation of two of them. Off for that; .config/molecule/config.yml keeps it on for the playbooks.
+    ANSIBLE_DEPRECATION_WARNINGS=False molecule test -s "$s" 2>&1 | cat > "$LOGS/$s.log"
     rc=${PIPESTATUS[0]}
     # Molecule's SCENARIO RECAP can say failed=0 after a failed step it cleaned up after; the exit
     # code and these lines are what count.

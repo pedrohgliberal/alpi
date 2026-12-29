@@ -76,7 +76,7 @@
                 prefix: ".alpi-{{ upstream_id }}-"
               register: _up_tmp
 
-            - name: Upstream | {{ upstream_id }}, download {{ _up_release.name }}
+            - name: Upstream | {{ upstream_id }}, download {{ _up_release.name | default('release') }}
               ansible.builtin.get_url:
                 url: "{{ _up_release.url }}"
                 dest: "{{ _up_tmp.path }}/{{ _up_release.name }}"
