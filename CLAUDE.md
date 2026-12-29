@@ -324,8 +324,10 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   NVIDIA branch is pinned in its `ubuntu2604` and `ubuntu2404` values (`nvidia-driver-NNN-open` with Canonical's
   signed `linux-modules-nvidia-NNN-open-generic`, which provide `nvidia-dkms-NNN-open`: nothing
   is built), bumped on purpose; a literal, since `pick.py` reads the catalog untemplated.
-- A new GNOME app on Plasma: the distro's package unless there is none, it is too old, or it brings
-  parts of the GNOME desktop; then its Flatpak (PROPOSAL "Decisions (2026-12-28), GNOME apps on Plasma").
+- A new GNOME app on Plasma, or KDE app on GNOME: the distro's package unless there is none, it is
+  too old, or it brings parts of the other desktop; then its Flatpak. On GNOME also when a KDE app's
+  package brings many libraries: ZapZap already has KDE's runtime there (PROPOSAL "Decisions
+  (2026-12-28), GNOME apps on Plasma and KDE apps on GNOME").
 - `roles/nvidia` (after `packages`): power options in `nvidia_modprobe_conf`
   (`/etc/modprobe.d/nvidia.conf` on Fedora, `group_vars/os_Fedora`; `/etc/modprobe.d/alpi-nvidia.conf`
   on EL, `group_vars/os_AlmaLinux_10`, and on apt, `group_vars/family_Debian`, where the packages

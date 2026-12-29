@@ -656,7 +656,7 @@ PCB design apps (GitHub issue #7), both optional, in the picker's "Electronics" 
 4. **`release_app` source type** for such apps. The `.tar.gz`, not the AppImage: no FUSE 2, and the
    Chromium inside (3D view) has a fixed path for Ubuntu's AppArmor profile.
 
-## Decisions (2026-12-28), GNOME apps on Plasma
+## Decisions (2026-12-28), GNOME apps on Plasma and KDE apps on GNOME
 
 A GNOME app offered on Plasma is the distro's package by default. It is its Flatpak only when:
 
@@ -670,3 +670,10 @@ GNOME's libraries do no harm on Plasma: they are only files until an app loads t
 updates them with the rest. Dropped: Flatpaks for every GNOME app on Plasma. The first one brings
 GNOME's runtime (1.1 GB, one per runtime version in use), against 3 MB for the package of the app
 that raised the question (GNOME Klotski on Fedora 45, issue #32, not added in the end).
+
+**KDE apps on GNOME follow the same rule**, with the same three reasons for a Flatpak; the parts of
+the desktop are Plasma's here (`plasma-workspace`, `kwin`, `systemsettings`, `baloo`, KDE's portal).
+One difference: ZapZap, a default on every desktop, already brings KDE's runtime (6.11 on
+2026-12-28), so a KDE app on that same version adds no runtime. The Flatpak is therefore also the
+choice when the package would bring many Qt and KDE Frameworks libraries *(check with a dry run on
+GNOME; not measured yet)*. Today this covers Drawy: Fedora's package, Flathub elsewhere.
