@@ -277,7 +277,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   `update_cmd` when its file, links followed, matches `own` in the home (`ai_tools_installers`; a new
   tool needs both, unit test), else its manager covers it or the summary lists it; `ansible-playbook
   site.yml --tags upstream` in the clone the playbook ran from (`playbook_dir`; its owner only) and
-  `./update.sh check` there; `nvidia-kmod-check`; `roles/update`'s reboot signals; a summary, exit
+  `./update.sh check` there; `nvidia-kmod-check`; `roles/update`'s reboot signals; a summary (with the check's first line: `main` or the release), exit
   status 1 when something failed. The key is `update_cmd`, not `update`: Jinja's `item.update` is the
   dict's method. `tests/unit/test_full_update.py` runs it with stand-ins from bash and zsh.
 - `roles/upstream` (after `packages`): catalog values `{upstream: <source id>}` (Roboto on EL,

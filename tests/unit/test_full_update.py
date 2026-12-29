@@ -166,6 +166,22 @@ def test_alpis_programs_need_the_clone_and_ansible(tmp_path):
     assert f"no ALPI in {m.alpi}" in m.summary("Not updated") and m.rc == 0
 
 
+@pytest.mark.parametrize("said, shown", [
+    ("\\033[1;34m==>\\033[0m ALPI is up to date: main (abc1234), not a release.\\n      More.",
+     "up to date: main (abc1234), not a release."),
+    ("WARNING: ALPI has something newer: release v9. This clone is at: release v8 (abc1234).\\n      To get it: x",
+     "something newer: release v9. This clone is at: release v8 (abc1234)."),
+    ("WARNING: Could not check for a newer ALPI.", "could not check for a newer version"),
+])
+def test_the_summary_says_where_alpis_clone_is(tmp_path, said, shown):
+    m = Machine(tmp_path)
+    m.command("ansible-playbook")
+    m.command("update.sh", f"printf '{said}\\n'", directory=m.alpi)
+    m.run()
+    assert m.summary("ALPI") == shown and m.rc == 0
+    assert "More." in m.out or "More." not in said
+
+
 def test_the_vaults_password_is_asked_only_with_a_vault(tmp_path):
     m = Machine(tmp_path)
     m.command("ansible-playbook", f'echo "$ANSIBLE_BECOME_ASK_PASS" >> "{m.log}"')
