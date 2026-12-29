@@ -47,6 +47,8 @@
     - { role: pipx, tags: [pipx] }
     # After zsh: the Antigravity CLI's shell setup edits the user's .zshrc
     - { role: ai_tools, tags: [ai_tools] }
+    # The full-update command
+    - { role: full_update, tags: [full_update] }
     - { role: clamav, tags: [clamav] }
     - { role: asus, tags: [asus] }
     - { role: nvidia, tags: [nvidia] }

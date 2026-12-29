@@ -3,7 +3,7 @@
 # ALPI update: puts this clone on the latest release (the newest v* tag), the tested snapshot
 # real machines should run. './update.sh main' follows the development line instead (main, with
 # its latest commits), and './update.sh check' only says whether there is something newer (the
-# full-update alias runs it). Run it before ./bootstrap.sh on a new machine and before each playbook
+# full-update command runs it). Run it before ./bootstrap.sh on a new machine and before each playbook
 # run. The settings in host_vars/ are git-ignored, so switching never touches them.
 
 set -e
@@ -117,7 +117,7 @@ check_for_updates() {
         warn "ALPI has something newer: $what. This clone is at: $(position)."
         detail "To get it: cd $PWD && $cmd, then run the playbook."
     fi
-    detail "Programs ALPI takes from their vendors' releases are updated by the playbook."
+    detail "Programs ALPI takes from their vendors' releases are updated by the playbook, which full-update runs."
 }
 
 switch_failed() {

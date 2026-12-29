@@ -25,7 +25,7 @@
         expect: ["Unknown zsh aliases: old-alias", "Known: zshconfig"]
       - name: unknown zsh alias
         zsh_aliases_enabled: {lss: false}
-        expect: ["Unknown zsh aliases: lss", "full-update"]
+        expect: ["Unknown zsh aliases: lss", "close-thevoid"]
       - name: flatpak override flag without dashes
         flatpak_overrides: {com.bitwarden.desktop: [socket=wayland]}
         expect: ["Flatpak override flags must start with '--'", "com.bitwarden.desktop: socket=wayland"]

@@ -146,8 +146,7 @@ def choices(data, des, filters):
 
 def show_command(cmd, data):
     """An alias's command as the playbook would write it, for the picker: the templates rendered
-    with the repository's values (the user's home as ~, this
-    clone as playbook_dir); a name it cannot know shows as <name>.
+    with the repository's values (the user's home as ~); a name it cannot know shows as <name>.
     Unrendered when Jinja is missing (it comes with ansible-core)."""
     try:
         import jinja2
@@ -158,9 +157,8 @@ def show_command(cmd, data):
         def __str__(self):
             return f"<{self._undefined_name}>"
 
-    env, context = jinja2.Environment(undefined=Placeholder), {
-        **data, "user_home": "~", "playbook_dir": str(ROOT).replace(str(Path.home()), "~", 1)}
-    for _ in range(5):  # a value may hold templates of its own (zsh_full_update_tools)
+    env, context = jinja2.Environment(undefined=Placeholder), {**data, "user_home": "~"}
+    for _ in range(5):  # a value may hold templates of its own (antigravity_ide_dir)
         if "{{" not in cmd and "{%" not in cmd:
             break
         try:
@@ -233,6 +231,17 @@ def changes(items, checked):
     """Lines describing the choice's differences from the defaults, for the review."""
     return ([f"+ {c.id}: {c.label}" for c in items if c.id in checked and not c.default]
             + [f"- {c.id}: {c.label}" for c in items if c.default and c.id not in checked])
+
+
+def move_retired(saved, retired, filters):
+    """The saved selection with the choices for aliases that became features (zsh_aliases_retired)
+    moved to those features; a choice already saved for the feature wins."""
+    aliases = saved.get("zsh_aliases_selection") or {}
+    moved = filters.alpi_retired_aliases(aliases, retired)
+    if not moved:
+        return saved
+    return {**saved, "zsh_aliases_selection": {k: v for k, v in aliases.items() if k not in retired},
+            "features_selection": {**moved, **(saved.get("features_selection") or {})}}
 
 
 def initial(features, packages, saved, aliases=None, zsh=()):
@@ -503,9 +512,10 @@ def main(argv=None):
         return 1
     data = load_data(args.root, distro, rel.get("VERSION_ID", "").split(".")[0])
     des = desktops(os.environ.get("XDG_CURRENT_DESKTOP"))
-    features, packages = choices(data, des, _load_filters(args.root))
+    filters = _load_filters(args.root)
+    features, packages = choices(data, des, filters)
     zsh = zsh_choices(data)
-    saved = load_yaml(output) if output.exists() else {}
+    saved = move_retired(load_yaml(output) if output.exists() else {}, data.get("zsh_aliases_retired") or {}, filters)
     aliases = data.get("alpi_catalog_aliases") or {}
     feats_on, pkgs_on, zsh_on = initial(features, packages, saved, aliases, zsh)
 

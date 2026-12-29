@@ -1,0 +1,175 @@
+#!/bin/bash
+# ALPI (roles/full_update): written by the playbook, so changes here are lost.
+#
+# full-update: updates the system, what Flatpak, npm, pipx and uv installed, the AI command-line
+# tools and the programs ALPI takes from their vendors, then says whether ALPI has something newer
+# and whether to reboot. Only what is installed is updated, and only what ALPI can install, whoever
+# installed it. A failed update does not stop the next ones; the summary lists it and the exit
+# status is 1.
+set -u
+
+alpi_dir={{ playbook_dir | quote }}
+package_manager={{ 'apt' if ansible_facts['os_family'] == 'Debian' else 'dnf' }}
+
+if [ $# -gt 0 ]; then
+    echo "Usage: full-update (no options)"
+    echo "Updates the system, Flatpak, npm, pipx, uv, the AI tools and ALPI's programs."
+    [ "$1" = --help ] || [ "$1" = -h ] || exit 2
+    exit 0
+fi
+if [ "$EUID" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
+    echo "Run full-update without sudo: it updates your own tools too, and asks for the password when it needs it." >&2
+    exit 1
+fi
+
+# The tools' directory, which a shell opened before they were installed may lack
+PATH="$PATH:$HOME/.local/bin"
+home=$(readlink -f "$HOME")
+updated="" covered="" skipped="" failed=""
+blue="" red="" reset=""
+if [ -t 1 ]; then blue=$'\033[1;34m' red=$'\033[1;31m' reset=$'\033[0m'; fi
+
+heading() { printf '\n%s==>%s %s\n' "$blue" "$reset" "$1"; }
+installed() { command -v "$1" >/dev/null; }
+as_root() { if [ "$EUID" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
+
+# run_update <name> <command>...
+run_update() {
+    local name=$1 status
+    shift
+    heading "$name"
+    if "$@"; then
+        updated+=", $name"
+    else
+        status=$?
+        printf '%sFAILED:%s %s (exit status %s)\n' "$red" "$reset" "$name" "$status"
+        failed+=", $name"
+    fi
+}
+
+system_packages() {
+    if [ "$package_manager" = apt ]; then
+        as_root apt update && as_root apt full-upgrade -y
+    else
+        as_root dnf upgrade --refresh -y
+    fi
+}
+
+# sudo only when the global packages are not in a directory of the user's (npm's 'prefix')
+npm_packages() {
+    if [ -w "$(npm prefix -g)" ]; then npm update -g; else as_root npm update -g; fi
+}
+
+# manager <command> <update command>...
+manager() {
+    local name=$1
+    shift
+    if installed "$name"; then run_update "$name" "$@"; fi
+}
+
+# manager_of <file>: the manager that installed it, nothing when none did
+manager_of() {
+    if installed npm && [[ $1 == "$(readlink -f "$(npm prefix -g)")"/lib/node_modules/* ]]; then
+        echo npm
+    elif installed pipx && [[ $1 == */pipx/venvs/* ]]; then
+        echo pipx
+    elif installed uv && [[ $1 == */uv/tools/* ]]; then
+        echo uv
+    elif [ "$package_manager" = apt ] && dpkg-query -S "$1" >/dev/null 2>&1; then
+        echo apt
+    elif [ "$package_manager" = dnf ] && rpm -qf "$1" >/dev/null 2>&1; then
+        echo dnf
+    fi
+}
+
+# tool <command> <where its own installer puts it, in the home> <update command>...
+# Its own command updates it only there: a copy from a manager was updated with the manager's others
+tool() {
+    local name=$1 own=$2 path file by
+    shift 2
+    path=$(command -v "$name") || return 0
+    file=$(readlink -f "$path")
+    # shellcheck disable=SC2053  # a pattern
+    if [[ $file == "$home"/$own ]]; then
+        run_update "$name" "$@"
+        return
+    fi
+    by=$(manager_of "$file")
+    if [ -n "$by" ]; then
+        covered+=", $name ($by)"
+    else
+        skipped+=", $name ($path: not from its own installer or a known manager)"
+    fi
+}
+
+# What ALPI takes from its vendors: the playbook's upstream part, which compares the versions, checks
+# the downloads and retries them. It follows the current choices (./pick.py, custom.yml).
+alpi_programs() (
+    cd "$alpi_dir" || exit
+    args=(site.yml --tags upstream)
+    if grep -qs '^\$ANSIBLE_VAULT' group_vars/all/secrets.yml; then args+=(--ask-vault-pass); fi
+    # ansible.cfg makes it ask for sudo's password: not when sudo needs none, or nobody can answer
+    if [ ! -t 0 ] || [ "$EUID" -eq 0 ] || sudo -k -n true 2>/dev/null; then
+        export ANSIBLE_BECOME_ASK_PASS=False
+    fi
+    ansible-playbook "${args[@]}"
+)
+
+reboot_check() {
+    local newest
+    if [ "$package_manager" = dnf ]; then
+        # dnf4 needs -r to say whether to reboot; dnf5 does it anyway
+        dnf needs-restarting -r
+        return
+    fi
+    # Ubuntu's flag, or a kernel newer than the running one (Debian writes no flag)
+    newest=$(printf '%s\n' /boot/vmlinuz-* | sort -V | tail -n 1)
+    if [ -e /run/reboot-required ] || { [ -e "$newest" ] && [ "$newest" != "/boot/vmlinuz-$(uname -r)" ]; }; then
+        echo "Reboot needed: the update installed a new kernel or core library."
+    else
+        echo "No reboot needed."
+    fi
+}
+
+run_update "System ($package_manager)" system_packages
+manager flatpak flatpak update -y
+manager npm npm_packages
+manager pipx pipx upgrade-all
+manager uv uv tool upgrade --all
+
+# ai_tools_installers (group_vars/all/ai_tools.yml)
+{% for item in ai_tools_installers %}
+tool {{ item.bin | quote }} {{ item.own | quote }} {{ item.update_cmd }}
+{% endfor %}
+
+# Only the clone's owner: the playbook sets up the user who runs it
+if [ ! -f "$alpi_dir/site.yml" ]; then
+    skipped+=", ALPI's programs (no ALPI in $alpi_dir: run the playbook from where it is now)"
+elif [ ! -O "$alpi_dir/site.yml" ]; then
+    skipped+=", ALPI's programs ($alpi_dir is another user's)"
+else
+    if installed ansible-playbook; then
+        run_update "ALPI's programs" alpi_programs
+    else
+        skipped+=", ALPI's programs (ansible-playbook not found)"
+    fi
+    # Only says whether there is something newer
+    if [ -x "$alpi_dir/update.sh" ]; then
+        heading "ALPI"
+        (cd "$alpi_dir" && ./update.sh check)
+    fi
+fi
+
+if [ -x /usr/local/bin/nvidia-kmod-check ]; then
+    heading "NVIDIA module"
+    /usr/local/bin/nvidia-kmod-check
+fi
+heading "Reboot"
+reboot_check
+
+heading "Summary"
+[ -z "$updated" ] || echo "Updated:         ${updated:2}"
+[ -z "$covered" ] || echo "By its manager:  ${covered:2}"
+[ -z "$skipped" ] || echo "Not updated:     ${skipped:2}"
+[ -z "$failed" ] || { echo "${red}Failed:${reset}          ${failed:2}"; exit 1; }
+exit 0

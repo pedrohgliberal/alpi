@@ -150,7 +150,7 @@
         _names: "{{ _user | regex_search('(?s)# BEGIN ANSIBLE MANAGED ALIASES.*# END ANSIBLE MANAGED ALIASES') | default('', true)
                     | regex_findall('(?m)^alias ([^=]+)=') }}"
         _expected: "{{ (['zshconfig', 'ohmyzsh', 'lls', 'llsa', 'clean-cache', 'claudecli', 'agycli', 'codexcli', 'opencodecli',
-                         'antigravity-ide', 'nvidia-run', 'open-thevoid', 'close-thevoid', 'full-update']
+                         'antigravity-ide', 'nvidia-run', 'open-thevoid', 'close-thevoid']
                         + (['open-backup', 'close-backup'] if _desktop == 'KDE' else []))
                        | reject('in', {'GNOME': ['clean-cache'], 'KDE': ['ohmyzsh', 'claudecli', 'open-thevoid']}[_desktop] | default([]))
                        | reject('in', [] if inventory_hostname in _nvidia_hosts else ['nvidia-run'])
@@ -158,62 +158,86 @@
                        | reject('in', [] if (features | default({})).opencode_cli | default(false) else ['opencodecli']) | list }}"
         _nvidia_hosts: [alpi-user-gnome, alpi-user-el10, alpi-user-debian13, alpi-user-ubuntu2604, alpi-user-ubuntu2404]
 
-    # Checked when it runs, not at install time: the same alias everywhere (KDE has no Claude Code)
-    - name: Verify | full-update runs each updater when its command is in PATH
+- name: Verify | full-update (roles/full_update)
+  hosts: all
+  gather_facts: false
+  vars:
+    _fu_on: "{{ inventory_hostname not in ['alpi-user-kde', 'alpi-user-ubuntu2604'] }}"
+    _fu_pm: "{{ 'apt' if 'apt' in group_names else 'dnf' }}"
+  tasks:
+    - name: Verify | Look up the command
+      ansible.builtin.stat:
+        path: /usr/local/bin/full-update
+      register: _fu_file
+
+    - name: Verify | Installed by root for everyone; off, ALPI's gone and the user's own kept
       ansible.builtin.assert:
         that:
-          - _line | length == 1
-          - _line[0].startswith(_expected)
-          - _tail in _line[0]
-        fail_msg: "{{ _line }}"
+          - _fu_file.stat.exists == (inventory_hostname != 'alpi-user-ubuntu2604')
+          - not _fu_on or (_fu_file.stat.mode == '0755' and _fu_file.stat.pw_name == 'root')
+          - _fu_on or not _fu_file.stat.exists or _fu_file.stat.size < 100
+        fail_msg: "{{ _fu_file.stat | to_json }}"
         quiet: true
-      vars:
-        _line: "{{ _zshrc.results[1].stdout_lines | select('match', '^alias full-update=') | list }}"
-        _expected: >-
-          alias full-update='command -v flatpak >/dev/null && flatpak update -y; command -v npm >/dev/null &&
-          if [ -w "$(npm prefix -g)" ]; then npm update -g; else sudo npm update -g; fi;
-          command -v pipx >/dev/null && pipx upgrade-all; command -v uv >/dev/null && uv tool upgrade --all;
-          command -v claude >/dev/null && claude update; command -v agy >/dev/null && agy update;
-          command -v codex >/dev/null && codex update; command -v opencode >/dev/null && opencode upgrade;
-          command -v herdr >/dev/null && herdr update;
-          {{ 'sudo apt update && sudo apt full-upgrade -y;' if 'apt' in group_names else 'sudo dnf upgrade' }}
-        _tail: '|| (cd "{{ playbook_dir }}" && ./update.sh check);'
 
-    # apt's full-update has a shell test of its own: zsh must parse what the alias expands to
-    - name: Verify | Parse apt's full-update as alpi's zsh would run it
-      ansible.builtin.shell: >-
-        zsh -fc "$(grep '^alias full-update=' /home/alpi/.zshrc)"'; zsh -n -c "${aliases[full-update]}" && print -r -- "${aliases[full-update]}"'
-      register: _fu_apt
-      changed_when: false
-      when: "'apt' in group_names"
+    - name: Verify | Directory for the stand-ins
+      ansible.builtin.file:
+        path: /opt/alpi-stubs
+        state: directory
+        mode: "0755"
+      when: _fu_on
 
-    - name: Verify | full-update ends with the reboot signals
-      ansible.builtin.assert:
-        that:
-          - "'[ -e /run/reboot-required ]' in _fu_apt.stdout"
-          - "'/boot/vmlinuz-$(uname -r)' in _fu_apt.stdout"
-        fail_msg: "{{ _fu_apt.stdout }} {{ _fu_apt.stderr }}"
-        quiet: true
-      when: "'apt' in group_names"
+    # First in PATH, or the container would update for real. The AI tools are roles/ai_tools'
+    # stand-ins, laid out as the real installers do
+    - name: Verify | Stand-ins for the managers
+      ansible.builtin.copy:
+        dest: "/opt/alpi-stubs/{{ item }}"
+        content: |
+          #!/bin/sh
+          {% if item == 'sudo' %}
+          exec "$@"
+          {% elif item == 'npm' %}
+          [ "$1" != prefix ] || { echo /usr; exit; }
+          echo "npm $* stand-in"
+          {% else %}
+          echo "{{ item }} $* stand-in"
+          {% endif %}
+        mode: "0755"
+      loop: [sudo, dnf, apt, flatpak, npm, pipx, uv]
+      when: _fu_on
 
-    # The guards as the alias runs them, in alpi's zsh (PATH only the user's ~/.local/bin, or
-    # the image's flatpak would update for real): on KDE the stand-in agy runs, the missing commands are
-    # skipped without stopping the chain. tests/unit/test_full_update.py runs the whole alias.
-    - name: Verify | Run the alias's updaters as alpi on KDE
+    # zsh -i reads alpi's .zshrc, where an alias of the same name would win over the command
+    - name: Verify | Run it as alpi from bash and from zsh
       ansible.builtin.command:
-        argv: [sudo, -u, alpi, env, "PATH=/home/alpi/.local/bin", /bin/zsh, -fc,
-               "{{ zsh_full_update_tools }}echo done"]
-      register: _fu
+        argv: [sudo, -u, alpi, -H, env, DISABLE_AUTO_UPDATE=true,
+               "PATH=/opt/alpi-stubs:/home/alpi/.local/bin:/usr/local/bin:/usr/bin:/bin",
+               "{{ item }}", -ic, full-update]
+        stdin: ""
+      loop: [bash, zsh]
+      register: _fu_runs
       changed_when: false
-      when: _desktop == 'KDE'
+      when: _fu_on
 
-    - name: Verify | agy updated, the missing ones skipped, the chain went on
+    # ALPI's clone is on the controller, so its programs are left out and said so
+    - name: Verify | Everything updated, in order; the summary says what was not
       ansible.builtin.assert:
         that:
-          - _fu.stdout_lines == ['agy stand-in', 'done']
-        fail_msg: "{{ _fu.stdout_lines }} {{ _fu.stderr }}"
+          - _fu_ran == _fu_expected
+          - "('Updated:         System (' ~ _fu_pm ~ '), flatpak, npm, pipx, uv, claude, agy, codex, opencode, herdr') in item.stdout_lines"
+          - '"Not updated:     ALPI" in item.stdout and "s programs (no ALPI in " in item.stdout'
+          - "'Failed:' not in item.stdout and 'the old alias' not in item.stdout"
+        fail_msg: "{{ item.stdout }} {{ item.stderr }}"
         quiet: true
-      when: _desktop == 'KDE'
+      loop: "{{ _fu_runs.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: _fu_on
+      vars:
+        _fu_ran: "{{ item.stdout_lines | select('search', ' stand-in$') | list }}"
+        _fu_expected: "{{ (['apt update stand-in', 'apt full-upgrade -y stand-in'] if _fu_pm == 'apt' else ['dnf upgrade --refresh -y stand-in'])
+                          + ['flatpak update -y stand-in', 'npm update -g stand-in', 'pipx upgrade-all stand-in',
+                             'uv tool upgrade --all stand-in', 'claude stand-in', 'agy stand-in', 'codex stand-in',
+                             'opencode stand-in', 'herdr stand-in']
+                          + (['dnf needs-restarting -r stand-in'] if _fu_pm == 'dnf' else []) }}"
 
 - name: Verify | roles/ai_tools, for alpi only
   hosts: all

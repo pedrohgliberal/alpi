@@ -17,9 +17,16 @@
 #   alpi_dns_connections: [{uuid, name}] the connections roles/dns manages (the picker's, or
 #                    custom.yml's dns_connections)
 
+# An alias that became a feature (zsh_aliases_retired): its saved choice counts, each file's own
+# features_selection / features winning over it
 - name: Resolve | Merge features
   ansible.builtin.set_fact:
-    alpi_features_merged: "{{ features_default | combine(features_selection | default({}), features | default({})) }}"
+    alpi_features_merged: >-
+      {{ features_default
+         | combine(zsh_aliases_selection | default({}) | alpi_retired_aliases(zsh_aliases_retired),
+                   features_selection | default({}),
+                   zsh_aliases_enabled | default({}) | alpi_retired_aliases(zsh_aliases_retired),
+                   features | default({})) }}
 
 - name: Resolve | Check feature names
   ansible.builtin.assert:
@@ -48,7 +55,8 @@
 
 - name: Resolve | Merge zsh aliases
   ansible.builtin.set_fact:
-    alpi_zsh_aliases_on: "{{ zsh_aliases_selection | default({}) | combine(zsh_aliases_enabled | default({})) }}"
+    alpi_zsh_aliases_on: "{{ zsh_aliases_selection | default({}) | combine(zsh_aliases_enabled | default({}))
+      | dict2items | rejectattr('key', 'in', zsh_aliases_retired) | items2dict }}"
 
 - name: Resolve | Check zsh alias names
   ansible.builtin.assert:

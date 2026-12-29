@@ -1,0 +1,4 @@
+---
+# roles/full_update: the full-update command (feature 'full_update'). How each AI tool updates itself is
+# next to its installer (ai_tools_installers, group_vars/all/ai_tools.yml).
+full_update_script: /usr/local/bin/full-update

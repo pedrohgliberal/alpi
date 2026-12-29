@@ -2,7 +2,7 @@
 # Ubuntu LTS: 26.04 "Resolute Raccoon" (PROPOSAL.md, "Decisions (2026-10-24)") and 24.04 "Noble
 # Numbat" (what is left to check: #16). What differs by release is in group_vars/os_Ubuntu_24 and
 # os_Ubuntu_26 (alpi_catalog_keys). Shared with Debian: group_vars/family_Debian (apt settings,
-# repositories, GRUB, zram, full-update).
+# repositories, GRUB, zram).
 # Its codecs (catalog: multimedia), as Fedora's @multimedia
 packages_os: [multimedia]
 

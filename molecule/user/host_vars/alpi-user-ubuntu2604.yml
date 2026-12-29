@@ -6,3 +6,5 @@ api_keys: |
   export ALPI_TEST_KEY="secret"
 # gh not selected: the login reminder does not run
 packages_skip: [gh]
+# As ./pick.py saved it while full-update was an alias: the feature is off
+zsh_aliases_selection: {full-update: false}

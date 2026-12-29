@@ -512,6 +512,12 @@ def alpi_zsh_aliases(definitions, enabled, installed, root=False):
     return "\n".join(lines)
 
 
+def alpi_retired_aliases(choices, retired):
+    """The features an alias choice ({alias: bool}) now stands for: retired ({alias: feature}) names
+    the aliases that became features, so a choice saved before that still counts."""
+    return {retired[name]: bool(on) for name, on in (choices or {}).items() if name in (retired or {})}
+
+
 def alpi_pipx_name(spec):
     """The package name of a pipx/PyPI spec: "notebooklm-py[browser]" -> "notebooklm-py"."""
     return re.split(r"[\[<>=!~;@ ]", str(spec).strip(), maxsplit=1)[0]
@@ -824,6 +830,7 @@ class FilterModule(object):
             "alpi_luks_aliases": alpi_luks_aliases,
             "alpi_invalid_luks": alpi_invalid_luks,
             "alpi_zsh_aliases": alpi_zsh_aliases,
+            "alpi_retired_aliases": alpi_retired_aliases,
             "alpi_pipx_name": alpi_pipx_name,
             "alpi_pipx_plan": alpi_pipx_plan,
             "alpi_appimage_release": alpi_appimage_release,

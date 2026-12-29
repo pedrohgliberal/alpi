@@ -20,7 +20,8 @@
         uid: 1000
 
     # .zshrc as AFPI left it: its old NVIDIA/API block in both, the current API block in root's,
-    # and an 'alias antigravity=' line for the Antigravity CLI stand-in to delete (alpi's only)
+    # and an 'alias antigravity=' line for the Antigravity CLI stand-in to delete (alpi's only); and
+    # ALPI's full-update alias, a command since issue #9
     - name: Prepare | Legacy .zshrc blocks
       ansible.builtin.copy:
         dest: "{{ item.home }}/.zshrc"
@@ -36,12 +37,27 @@
           # BEGIN API CONFIGURATION
           export ALPI_ROOT_KEY=1
           # END API CONFIGURATION
+          {% else %}
+          # BEGIN ANSIBLE MANAGED ALIASES
+          alias full-update='echo the old alias'
+          # END ANSIBLE MANAGED ALIASES
           {% endif %}
       loop:
         - { name: root, home: /root }
         - { name: alpi, home: /home/alpi }
       loop_control:
         label: "{{ item.name }}"
+
+    # The feature is off on Ubuntu 26.04 (an earlier run's command goes) and on KDE, where the file is
+    # the user's own and stays
+    - name: Prepare | A full-update command left behind
+      ansible.builtin.copy:
+        dest: /usr/local/bin/full-update
+        content: |
+          #!/bin/bash
+          {{ '# ALPI (roles/full_update): written by the playbook' if inventory_hostname == 'alpi-user-ubuntu2604' else '# my own' }}
+        mode: "0755"
+      when: inventory_hostname in ['alpi-user-ubuntu2604', 'alpi-user-kde']
 
     # The system Compose files (a desktop install has them)
     - name: Prepare | X11 compose files

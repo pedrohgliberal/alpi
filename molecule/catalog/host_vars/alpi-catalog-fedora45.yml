@@ -21,7 +21,7 @@ _golden:
   flatpak: [com.bitwarden.desktop, net.displaycal.DisplayCAL, com.dec05eba.gpu_screen_recorder, com.slack.Slack,
     com.spotify.Client, com.rtosta.zapzap, us.zoom.Zoom, org.zotero.Zotero, org.gtk.Gtk3theme.Breeze, com.markopejic.downloader,
     com.mattjakeman.ExtensionManager, de.haeckerfelix.Fragments, com.github.unrud.VideoDownloader]
-  features: {amd: true, antigravity_cli: true, antigravity_ide: true, asus: true, claude_code: true, codex_cli: true, opencode_cli: true, herdr: true, clamav: true,
+  features: {amd: true, full_update: true, antigravity_cli: true, antigravity_ide: true, asus: true, claude_code: true, codex_cli: true, opencode_cli: true, herdr: true, clamav: true,
     dns: false, intel: true, nvidia: true, steam: true, virtualbox: true}
   repos: [rpmfusion-free, rpmfusion-nonfree, brave-browser, gh-cli, code, asus-linux]
   unavailable: []

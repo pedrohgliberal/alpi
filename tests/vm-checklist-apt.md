@@ -132,9 +132,9 @@ ansible-playbook site.yml -K 2>&1 | tee run2.log
       NVIDIA laptop later: Steam from the menu shows up in `nvidia-smi`.
 - [ ] **ClamAV:** `systemctl is-active clamav-freshclam` → active.
 - [ ] **Flatpaks:** `flatpak list --app` has the defaults (Ubuntu: Chromium among them).
-- [ ] **Shell** (new login): `echo $SHELL` → zsh; kali-like-alt prompt; `alias full-update` →
-      `sudo apt update && sudo apt full-upgrade -y` and the reboot check; run it once: it
-      prints "Reboot needed" only after a kernel upgrade. 📸
+- [ ] **Shell** (new login): `echo $SHELL` → zsh; kali-like-alt prompt; `type full-update` →
+      `/usr/local/bin/full-update`, also from bash; run it once: apt, the tools, ALPI's programs, a
+      summary; it prints "Reboot needed" only after a kernel upgrade. 📸
 - [ ] **Terminal:** Ubuntu: **Ptyxis** opens at 120x35, underline cursor, Fira Code 10, opacity
       0.95. Debian GNOME: gnome-terminal, untouched (no Ptyxis errors in the run). KDE VMs:
       Konsole with the kali-like-alt profile. 📸 each.

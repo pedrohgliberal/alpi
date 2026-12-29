@@ -24,6 +24,8 @@ features_default:
   codex_cli: false
   opencode_cli: false
   herdr: false
+  # The full-update command, for every user and shell (roles/full_update)
+  full_update: true
   # Fixed DNS servers on the connections chosen in the picker (roles/dns, group_vars/all/dns.yml)
   dns: false
 

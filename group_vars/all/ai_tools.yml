@@ -28,6 +28,41 @@ opencode_install_script_url: "https://opencode.ai/install"
 # (0.9.4 to 0.9.5, Ubuntu 24.04 and EL10), hence the user's directory and not roles/upstream. Off by default.
 herdr_install_script_url: "https://herdr.dev/install.sh"
 
+# The command-line tools with a vendor's installer: the feature, its script and the command it
+# leaves in ~/.local/bin. 'args': the script's options; 'path': where it puts the program (in the
+# home) when that is not ~/.local/bin, which then gets a link.
+# For full-update (roles/full_update): 'update_cmd', the tool's own update command, and 'own', where in the
+# home its installer puts the program, links followed (a shell pattern): a copy found elsewhere came
+# from another manager, which updates it.
+ai_tools_installers:
+  - feature: claude_code
+    url: "{{ claude_install_script_url }}"
+    bin: claude
+    own: .local/share/claude/*
+    update_cmd: claude update
+  - feature: antigravity_cli
+    url: "{{ antigravity_install_script_url }}"
+    bin: agy
+    own: .local/bin/agy
+    update_cmd: agy update
+  - feature: codex_cli
+    url: "{{ codex_install_script_url }}"
+    bin: codex
+    own: .codex/packages/standalone/*
+    update_cmd: codex update
+  - feature: opencode_cli
+    url: "{{ opencode_install_script_url }}"
+    bin: opencode
+    args: --no-modify-path
+    path: .opencode/bin/opencode
+    own: .opencode/bin/opencode
+    update_cmd: opencode upgrade
+  - feature: herdr
+    url: "{{ herdr_install_script_url }}"
+    bin: herdr
+    own: .local/bin/herdr
+    update_cmd: herdr update
+
 # Antigravity IDE: the official AppImage, from the update manifest the app itself polls
 # (electron-updater, channel latest-x64 on Linux). The app replaces its own AppImage on updates.
 antigravity_ide_dir: "{{ user_home }}/wks/tools/antigravity"

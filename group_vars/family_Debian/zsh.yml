@@ -1,7 +1,6 @@
 ---
 # Aliases both apt distros share (roles/zsh: zsh_aliases, then this layer, then the distro's
-# zsh_aliases_os). full-update ends with roles/update's reboot signals: Ubuntu's
-# /run/reboot-required, or a kernel image newer than the running one (Debian writes no flag).
+# zsh_aliases_os).
 zsh_aliases_family:
   # Debian and Ubuntu name fd-find's binary fdfind (another package owns 'fd')
   fd:
@@ -9,9 +8,3 @@ zsh_aliases_family:
     description: fd (fd-find's binary is fdfind here)
     root: true
     requires: fd-find
-  full-update:
-    cmd: >-
-      {{ zsh_full_update_tools }}sudo apt update && sudo apt full-upgrade -y; {{ zsh_full_update_alpi | trim }}
-      { [ -e /run/reboot-required ] || [ "$(ls /boot/vmlinuz-* 2>/dev/null | sort -V | tail -n 1)" != "/boot/vmlinuz-$(uname -r)" ]; }
-      && echo "Reboot needed: the update installed a new kernel or core library"
-    description: Update the flatpaks, the npm, Python and AI tools and the system

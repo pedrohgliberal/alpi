@@ -7,7 +7,7 @@
 # that group empty for the repository's own ids).
 picker_groups:
   - title: System tools
-    ids: [7zip, btop, curl, fastfetch, hwinfo, lm-sensors, nvtop, openlogi, testdisk, tmux, tuptime,
+    ids: [7zip, btop, curl, fastfetch, full_update, hwinfo, lm-sensors, nvtop, openlogi, testdisk, tmux, tuptime,
           unrar, unzip, vim, neovim, ripgrep, fd-find, wl-clipboard, zellij, herdr, zsh]
   - title: Security
     ids: [clamav, chkrootkit, lynis, rkhunter, unhide]
@@ -41,6 +41,7 @@ picker_descriptions:
   btop: Process and resource monitor
   curl: Transfer data from URLs
   fastfetch: System information summary
+  full_update: full-update, one command to update the system, Flatpak, npm, pipx, uv and the AI tools
   hwinfo: Hardware information
   lm-sensors: Temperature and fan sensors
   nvtop: GPU process viewer

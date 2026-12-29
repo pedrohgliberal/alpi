@@ -27,7 +27,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   24.04) → user/hardware/DE facts, ported from
   AFPI → `group_by` into `family_<os_family>`, `os_<distro>`, `os_<distro>_<major>` → machine-settings assert →
   `tasks/resolve.yml`), then the roles (`repos`, `update`, `boot`, `memory`, `akmods_mok`, `virtualbox`,
-  `packages`, `upstream`, `common`, `dns`, `zsh`, `desktop`, `pipx`, `ai_tools`, `clamav`, `asus`, `nvidia` so far),
+  `packages`, `upstream`, `common`, `dns`, `zsh`, `desktop`, `pipx`, `ai_tools`, `full_update`, `clamav`, `asus`, `nvidia` so far),
   then `tasks/reminders.yml` in `post_tasks` (tag `reminders`, not `always`, so `--tags resolve`
   stays quiet): the `gh auth login` reminder when `gh` is selected and `~/.config/gh/hosts.yml`
   has no `github.com:` (sets `alpi_gh_login_needed`), the OpenLogi agent reminder when
@@ -199,19 +199,15 @@ parity; code comes in step by step, ported from them. Changes made there in the 
 - `roles/zsh`: Oh My Zsh, theme (`files/kali-like-alt.zsh-theme`), plugins, login shell and the
   managed aliases block for `zsh_users` (root + the user); only when `zsh` is selected. Aliases
   are named definitions (decided 2026-10-25): `zsh_aliases` in `group_vars/all/zsh.yml` plus the
-  family's `zsh_aliases_family` and the distro's `zsh_aliases_os`, a later layer winning a name
-  (`full-update`, per distro on dnf and per family on apt, where it ends with `roles/update`'s
-  reboot signals; it runs `zsh_full_update_tools`: each update in
-  `zsh_full_update_cmds` (flatpak, npm, pipx, uv, claude, agy, codex, opencode, herdr) whose command is in
-  `PATH` when it runs, then after the system `zsh_full_update_alpi`: `./update.sh check` in the
-  clone the playbook ran from, which only reports a newer ALPI; whole alias run with stand-ins in
-  `tests/unit/test_full_update.py`), each
+  family's `zsh_aliases_family` and the distro's `zsh_aliases_os`, a later layer winning a name, each
   `{cmd, description, root, requires}`. All on, unless switched off by name in
   `zsh_aliases_selection` (picker) or `zsh_aliases_enabled` (`custom.yml`, wins), merged into
   `alpi_zsh_aliases_on` and checked in `resolve.yml`; `alpi_zsh_aliases` writes
   `alias <name>='<cmd>'` for those whose `requires` (catalog id or feature) is installed or on,
   root's `.zshrc` only the `root: true` ones. An alias name must not be a catalog id or feature
-  (unit test). The user also gets `zsh_aliases_cedilla` (VS Code on XWayland, not a choice) and
+  (unit test). An alias that became a feature goes in `zsh_aliases_retired` (alias -> feature): its
+  saved choice counts for the feature (`alpi_retired_aliases`, in `resolve.yml` and `pick.py`, which
+  moves it). The user also gets `zsh_aliases_cedilla` (VS Code on XWayland, not a choice) and
   the machine's `luks_volumes` + `zsh_aliases_custom` from `custom.yml`, joined in a
   double-quoted scalar: in a folded one (`>-`) `join('\n')` gets a literal backslash-n. Null layers
   are rejected before `trim`, which writes them as "None": since ansible-core 2.19 a template that
@@ -259,7 +255,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   (`ubuntu2404-personal` also injects `six` into it).
 - `roles/ai_tools` (after `zsh`: the Antigravity CLI's shell setup edits `.zshrc`, which must
   already come from the Oh My Zsh template; skipped when the user is root): features without
-  catalog packages, so gated on `alpi_feature` itself (no ids to gate on), `claude_code`, `antigravity_cli`, `codex_cli`, `opencode_cli`, `herdr` (these three off by default; `ai_tools_installers` in the role's vars: vendor installers piped to bash as the user
+  catalog packages, so gated on `alpi_feature` itself (no ids to gate on), `claude_code`, `antigravity_cli`, `codex_cli`, `opencode_cli`, `herdr` (these three off by default; `ai_tools_installers` in `group_vars/all/ai_tools.yml`: vendor installers piped to bash as the user
   with `HOME` set, `creates` the binary in `~/.local/bin`, or a link there to `path` (OpenCode); the tools update themselves) and
   `antigravity_ide` (AppImage into `antigravity_ide_dir` only when missing, from the update
   manifest via `alpi_appimage_release`: base64 sha512 to hex; icon extracted with
@@ -274,6 +270,16 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   `group_vars/all/ai_tools.yml`; the picker's labels come from
   `picker_descriptions` (`group_vars/all/picker.yml`). `tasks/check.yml` (run by `catalog`) checks the upstream URLs without
   downloading. The alias is `antigravity-ide` because `agy install` deletes `alias antigravity=`.
+- `roles/full_update` (after `ai_tools`; feature `full_update`, on; issue #9, PROPOSAL "Decisions
+  (2026-12-29)"): `/usr/local/bin/full-update`, a bash script for every user and shell, from
+  `templates/full-update.j2` (never `${#`: Jinja's comment), removed when the feature is off (only
+  ALPI's, by its second line). In order: dnf or apt, Flatpak, npm, pipx, uv; each AI tool's own
+  `update_cmd` when its file, links followed, matches `own` in the home (`ai_tools_installers`; a new
+  tool needs both, unit test), else its manager covers it or the summary lists it; `ansible-playbook
+  site.yml --tags upstream` in the clone the playbook ran from (`playbook_dir`; its owner only) and
+  `./update.sh check` there; `nvidia-kmod-check`; `roles/update`'s reboot signals; a summary, exit
+  status 1 when something failed. The key is `update_cmd`, not `update`: Jinja's `item.update` is the
+  dict's method. `tests/unit/test_full_update.py` runs it with stand-ins from bash and zsh.
 - `roles/upstream` (after `packages`): catalog values `{upstream: <source id>}` (Roboto on EL,
   `tea`, `forgejo-cli`, `nerd-fonts-symbols` and, optional, `zellij` everywhere: PROPOSAL "Decisions
   (2026-10-28)" and "(2026-12-26)"), sources in
@@ -353,7 +359,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   released), `switcheroo.yml` (tag `switcheroo`: the service, when `switcheroo-control` resolved,
   EL's `nvidia-switcheroo`), then a reboot reminder (installed module not loaded, or KWin's
   setting changed). The check also runs at `roles/update`'s reboot gate (`removes:`, so only
-  once installed) and in EL's `full-update` (`zsh_full_update_kmod_check`); `roles/boot` keeps
+  once installed) and in `full-update`; `roles/boot` keeps
   older kernels while it applies (`kernel_keep_old`, `group_vars/all/boot.yml`). Another driver
   source's packages (`nvidia_foreign_packages` globs minus `nvidia_foreign_packages_allowed`,
   `alpi_nvidia_foreign` over `rpm -qa`) stop the run in `resolve.yml` when the driver is selected.
@@ -559,7 +565,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     container with Ptyxis and a session bus started as alpi at `/run/user/1000/bus` and a pt_BR
     `/etc/locale.conf`; KDE container without one, for the fallback; AlmaLinux 10 container
     without a desktop; Debian 13 container (group `apt`) with GNOME but no Ptyxis, a pt_BR
-    `/etc/default/locale`, apt's `full-update` (zsh must parse what it expands to), the AI tools'
+    `/etc/default/locale`, the AI tools'
     packages under Debian names; Ubuntu 26.04 and 24.04 containers without a desktop, where the Antigravity
     IDE gets its AppArmor profile (parsed by each release's own `apparmor_parser`, the container's kernel has no AppArmor). Cedilla on XWayland on KDE: stand-in `kwin` RPMs (rpmbuild) 6.6.4
     installed, stand-in Brave/Google Chrome/Chromium/VS Code system entries (`files/xwayland/`, on every container),
@@ -574,7 +580,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     NVIDIA and loses AFPI's leftover launcher, EL keeps a user's own, Debian and Ubuntu turn the old
     launcher into ALPI's copy of steam-installer's (a stand-in) with the GPU keys; `tasks/reminders.yml`: gh logged in on GNOME, reminded on KDE,
     skipped on EL, the fact recorded in `/root/alpi-gh-login-needed` for verify; the OpenLogi
-    agent's link on GNOME only, `/root/alpi-openlogi-agent-needed`). That recipe
+    agent's link on GNOME only, `/root/alpi-openlogi-agent-needed`). `roles/full_update` run as alpi from bash and zsh with stand-in managers in `/opt/alpi-stubs`; off on
+    Ubuntu 26.04 (by the old alias's saved choice) and KDE. That recipe
     is the way to test any user-specific step (root and the user differ there).
   - `fedora44-personal` and `el10-work` have no systemd: they skip service roles by tag
     (`skip-tags: molecule-notest,notest,clamav,supergfxd,switcheroo,update,memory`; `memory` because a

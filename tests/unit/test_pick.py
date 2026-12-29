@@ -37,7 +37,7 @@ def ids(items):
 def test_fedora_lists_everything_but_hardware_and_feature_packages():
     data, (features, packages) = real_choices("Fedora", "45")
     assert ids(features) == ["steam", "clamav", "virtualbox", "claude_code", "antigravity_cli",
-                             "antigravity_ide", "codex_cli", "opencode_cli", "herdr", "dns"]
+                             "antigravity_ide", "codex_cli", "opencode_cli", "herdr", "full_update", "dns"]
     assert [c.id for c in features if not c.default] == ["codex_cli", "opencode_cli", "herdr", "dns"]
     owned = {i for v in data["feature_packages"].values() for i in v}
     assert not owned & set(ids(packages))
@@ -131,21 +131,11 @@ def test_an_id_without_a_description_lists_its_packages():
 # --- zsh aliases ----------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("distro, major, update", [
-    ("Fedora", "44", "sudo dnf upgrade --refresh -y; dnf needs-restarting"),
-    ("AlmaLinux", "10", "sudo dnf upgrade --refresh -y; [ ! -x /usr/local/bin/nvidia-kmod-check ] || /usr/local/bin/nvidia-kmod-check; dnf needs-restarting -r"),
-])
-def test_zsh_aliases_are_listed_with_their_commands_rendered(distro, major, update):
+@pytest.mark.parametrize("distro, major", [("Fedora", "44"), ("AlmaLinux", "10")])
+def test_zsh_aliases_are_listed_with_their_commands_rendered(distro, major):
     data = pick.load_data(ROOT, distro, major)
     zsh = {c.id: c for c in pick.zsh_choices(data)}
-    assert list(zsh)[-1] == "full-update" and all(c.default for c in zsh.values())
-    full_update = zsh["full-update"].detail
-    assert full_update.startswith("command -v flatpak >/dev/null && flatpak update -y; command -v npm ")
-    assert "command -v claude >/dev/null && claude update; command -v agy >/dev/null && agy update; " in full_update
-    clone = str(ROOT).replace(str(Path.home()), "~", 1)
-    check = f'[ ! -x "{clone}/update.sh" ] || (cd "{clone}" && ./update.sh check); '
-    system, reboot = update.split("; ", 1)
-    assert full_update.endswith(f"; {system}; {check}{reboot}")
+    assert all(c.default for c in zsh.values())
     assert zsh["lls"].label == "Long listing, folders first (root too)"
     assert zsh["agycli"].label == "Antigravity CLI in ~/wks (needs antigravity_cli)"
     # the cedilla flag only with the workaround on, which the picker cannot know: off
@@ -168,8 +158,6 @@ def test_zsh_alias_names_clash_with_nothing_and_require_known_ids(distro, major)
     # The picker toggles packages, features and aliases by name in one list
     data = pick.load_data(ROOT, distro, major)
     known = set(data["alpi_catalog"]) | set(data["features_default"])
-    definitions = {c.id: c for c in pick.zsh_choices(data)}
-    assert "full-update" in definitions
     definitions = {**data["zsh_aliases"], **data.get("zsh_aliases_family", {}), **data.get("zsh_aliases_os", {})}
     assert not set(definitions) & known
     assert {d["requires"] for d in definitions.values() if "requires" in d} <= known
@@ -544,13 +532,27 @@ def test_main_on_ubuntu_lists_ubuntu_names(tmp_path, monkeypatch, capsys):
 
 def test_main_on_debian_lists_debian_names(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("COLUMNS", "2000")
-    rc, sel = run_main(tmp_path, monkeypatch, "debian", ["-steam -tmux -full-update", ""])
+    rc, sel = run_main(tmp_path, monkeypatch, "debian", ["-steam -tmux -full_update", ""])
     assert rc == 0
     assert sel == {"packages_selection_add": [], "packages_selection_skip": ["tmux"],
-                   "features_selection": {"steam": False}, "zsh_aliases_selection": {"full-update": False},
+                   "features_selection": {"steam": False, "full_update": False}, "zsh_aliases_selection": {},
                    "dns_connections_selection": {}}
     shown = "".join(capsys.readouterr())
-    assert "steam-installer" in shown and "sudo apt full-upgrade -y" in shown
+    assert "steam-installer" in shown
+
+
+def test_a_choice_saved_for_the_full_update_alias_moves_to_the_feature(tmp_path, monkeypatch):
+    # an alias until issue #9: ./pick.py wrote it under zsh_aliases_selection
+    data = pick.load_data(ROOT, "Fedora", "44")
+    retired = data["zsh_aliases_retired"]
+    assert set(retired.values()) <= set(data["features_default"])
+    assert not set(retired) & {c.id for c in pick.zsh_choices(data)}
+    old = {"zsh_aliases_selection": {"full-update": False, "lls": False}, "features_selection": {"steam": False}}
+    assert pick.move_retired(old, retired, filters) == {
+        "zsh_aliases_selection": {"lls": False}, "features_selection": {"full_update": False, "steam": False}}
+    newer = {**old, "features_selection": {"full_update": True}}
+    assert pick.move_retired(newer, retired, filters)["features_selection"] == {"full_update": True}
+    assert pick.move_retired({}, retired, filters) == {}
 
 
 def test_debian_tries_the_deb_key_before_all():

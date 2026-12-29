@@ -8,6 +8,9 @@
     - name: Verify | Terminal icons, zellij and colab
       ansible.builtin.include_tasks: ../shared/verify_terminal_tools.yml
 
+    - name: Verify | full-update
+      ansible.builtin.include_tasks: ../shared/verify_full_update.yml
+
     - name: Verify | ProtoFlow
       ansible.builtin.include_tasks: ../shared/verify_protoflow.yml
 
@@ -81,7 +84,7 @@
           - "'plugins=(git)' in _rc"
           - "'alias lls=' in _rc"
           - "'alias claudecli=' in _rc"
-          - "\"dnf needs-restarting'\" in _rc"
+          - "'alias full-update=' not in _rc"
           - "\"alias open-thevoid='udisksctl unlock -b /dev/disk/by-uuid/ef6898d8-3c40-4a05-9c07-ba743c5772ad && udisksctl mount -b /dev/mapper/luks-ef6898d8-3c40-4a05-9c07-ba743c5772ad'\" in _rc"
           - "\"alias close-thevoid='udisksctl unmount -b\" in _rc"
           - "'alias open-backup=\"udisksctl unlock -b /dev/disk/by-uuid/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b && udisksctl mount -b /dev/mapper/luks-0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b\"' in _rc"

@@ -76,6 +76,12 @@ zsh_aliases:
 # udisksctl only says the device does not exist. Untick them in the picker where they mean nothing.
 thevoid_uuid: ef6898d8-3c40-4a05-9c07-ba743c5772ad
 
+# Aliases that became features: alias -> feature. A choice saved for the old alias (selection.yml,
+# custom.yml) counts for the feature (tasks/resolve.yml, pick.py). full-update is a command since
+# issue #9 (roles/full_update).
+zsh_aliases_retired:
+  full-update: full_update
+
 # VS Code on XWayland from the shell, with the cedilla workaround (group_vars/all/desktop.yml)
 zsh_aliases_cedilla: |
   {% if alpi_cedilla_xwayland | default(false) and 'vscode' in alpi_ids_selected | default([]) %}
@@ -89,25 +95,6 @@ zsh_editor_env: |
   export EDITOR=nvim
   export VISUAL=nvim
   {% endif %}
-
-# Updaters that full-update (zsh_aliases_os/_family) runs before dnf/apt, in this order: command
-# -> its update, each only when the command is in PATH at that moment (installed by ALPI or not,
-# removed later; nodejs can be skipped). The Antigravity IDE has no updater outside the app.
-# npm: sudo only when the global packages are not in a directory of the user's (npm's 'prefix').
-zsh_full_update_cmds:
-  flatpak: flatpak update -y
-  npm: if [ -w "$(npm prefix -g)" ]; then npm update -g; else sudo npm update -g; fi
-  pipx: pipx upgrade-all
-  uv: uv tool upgrade --all
-  claude: claude update
-  agy: agy update
-  codex: codex update
-  opencode: opencode upgrade
-  herdr: herdr update
-zsh_full_update_tools: "{% for cmd, update in zsh_full_update_cmds.items() %}command -v {{ cmd }} >/dev/null && {{ update }}; {% endfor %}"
-# After dnf/apt: whether ALPI itself has something newer (changes nothing). The clone this playbook
-# ran from, skipped if it was moved or deleted since.
-zsh_full_update_alpi: '[ ! -x "{{ playbook_dir }}/update.sh" ] || (cd "{{ playbook_dir }}" && ./update.sh check); '
 
 # API key exports for the user's .zshrc come from api_keys in the optional vault
 # group_vars/all/secrets.yml (see README). Not defaulted here: files in group_vars/all load in

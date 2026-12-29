@@ -564,7 +564,7 @@ hand, then brought into ALPI. Everything below is set in `group_vars/os_AlmaLinu
 3. **Kernels and prebuilt modules.** AlmaLinux's modules may come after a new kernel.
    `/usr/local/bin/nvidia-kmod-check` says whether the newest installed `kernel-core` (the
    package `roles/update`'s gate reads) has a module; `roles/nvidia` runs it, the reboot gate
-   adds its warning, and EL's `full-update` alias runs it before the reboot advice. `roles/boot`
+   adds its warning, and `full-update` runs it before the reboot advice. `roles/boot`
    keeps older kernels while the driver is selected (`kernel_keep_old`); dnf's
    `installonly_limit`, never lowered by ALPI, prunes them. Before `roles/update`'s upgrade, the
    newest kernel in the repositories is compared with the newest `kmod-nvidia-open`: when the
@@ -572,8 +572,8 @@ hand, then brought into ALPI. Everything below is set in `group_vars/os_AlmaLinu
    package is kABI-tracking, so one build serves later kernels of the same ABI), the upgrade
    excludes the kernel packages and says so, and a later run takes the kernel once AlmaLinux
    publishes its module. The reboot gate therefore never meets a kernel without a module from
-   ALPI's own upgrade. Nothing is locked: a manual `dnf upgrade` still brings the kernel (the
-   `full-update` alias then warns). Optional `nvidia_kernel_versionlock`
+   ALPI's own upgrade. Nothing is locked: a manual `dnf upgrade` still brings the kernel
+   (`full-update` then warns). Optional `nvidia_kernel_versionlock`
    (off) holds the installed kernel packages with `dnf versionlock`; turning it off does not
    release them (`dnf versionlock delete kernel kernel-core kernel-modules kernel-modules-core`).
 4. **Never mix driver sources.** With the driver selected, `resolve.yml` stops the run when
@@ -677,3 +677,23 @@ One difference: ZapZap, a default on every desktop, already brings KDE's runtime
 2026-12-28), so a KDE app on that same version adds no runtime. The Flatpak is therefore also the
 choice when the package would bring many Qt and KDE Frameworks libraries *(check with a dry run on
 GNOME; not measured yet)*. Today this covers Drawy: Fedora's package, Flathub elsewhere.
+
+## Decisions (2026-12-29), full-update as a command
+
+`full-update` was a zsh alias; it is now `/usr/local/bin/full-update` (GitHub issue #9):
+
+1. **A bash script for every user**, whatever shell calls it; bash and zsh are tested. An alias in
+   `~/.bashrc` too would have been a second copy to keep. No options in the first version.
+2. **Its own feature, `full_update`, on by default**, no longer tied to zsh. The choice saved for the
+   alias counts for it, so a machine where it was off keeps it off.
+3. **Only what ALPI can install, whoever installed it.** Each thing is updated by its native manager
+   (dnf or apt, Flatpak, npm, pipx, uv), a tool from its own installer by its own command, and what
+   ALPI takes from vendors' releases by the playbook's `upstream` part, which already compares
+   versions and checks downloads. Dropped: two lists of tools with questions, and updating programs
+   from elsewhere.
+4. **The origin decides, not the name:** Codex from npm is updated by npm, without `codex update` as
+   well. Each tool's update command and place are next to its installer in the configuration.
+5. **ALPI's part follows the current choices:** it also installs a program of this kind picked since
+   the last run, and removes one in `packages_absent`. It runs only for the clone's owner, since the
+   playbook sets up whoever runs it.
+6. **A newer ALPI is only reported.** The Antigravity IDE and ProtoFlow update themselves.

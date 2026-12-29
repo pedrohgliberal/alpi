@@ -1,0 +1,29 @@
+---
+# full-update (feature 'full_update', issue #9): one command for every user and shell that updates the
+# system and what ALPI can install. Rendered for the distro and for the clone this playbook runs from.
+
+- name: Full update | Install full-update
+  ansible.builtin.template:
+    src: full-update.j2
+    dest: "{{ full_update_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+  when: alpi_feature.full_update | bool
+
+- name: Full update | Remove full-update (feature off)
+  when: not alpi_feature.full_update | bool
+  block:
+    # A script of the user's own with that name stays
+    - name: Full update | Look for ALPI's full-update
+      ansible.builtin.command: "grep -qs '^# ALPI (roles/full_update)' {{ full_update_script }}"
+      register: _full_update_ours
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Full update | Remove it
+      ansible.builtin.file:
+        path: "{{ full_update_script }}"
+        state: absent
+      when: _full_update_ours.rc == 0

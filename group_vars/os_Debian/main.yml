@@ -1,6 +1,6 @@
 ---
 # Debian 13 (PROPOSAL.md, "Decisions (2026-10-24)"). Shared with Ubuntu: group_vars/family_Debian
-# (apt settings, repositories, GRUB, zram, full-update).
+# (apt settings, repositories, GRUB, zram).
 alpi_catalog_keys: [debian13, debian, deb, all]
 packages_os: []
 

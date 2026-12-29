@@ -1,0 +1,11 @@
+# roles/full_update in the personal and work scenarios: the command as bash reads it, not run (it
+# would update the container for real; the 'user' scenario runs it with stand-ins)
+- name: Verify | full-update is installed and parses
+  ansible.builtin.command: bash -n /usr/local/bin/full-update
+  changed_when: false
+
+- name: Verify | full-update --help runs from the PATH
+  ansible.builtin.command: full-update --help
+  register: _full_update_help
+  changed_when: false
+  failed_when: "'Usage: full-update' not in _full_update_help.stdout"

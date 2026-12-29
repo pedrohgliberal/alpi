@@ -56,6 +56,10 @@
       ansible.builtin.import_role:
         name: ai_tools
 
+    - name: User | full-update
+      ansible.builtin.import_role:
+        name: full_update
+
     # As in roles/packages; only KDE has flatpak (and the cedilla's Flatpak overrides)
     - name: User | Flatpak overrides (KDE)
       ansible.builtin.import_role:

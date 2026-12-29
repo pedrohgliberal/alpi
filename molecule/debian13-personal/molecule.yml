@@ -2,7 +2,7 @@
 # Debian 13, personal machine (custom.yml + selection.yml) through site.yml, as fedora44-personal:
 # repos (contrib/non-free, Brave, VS Code, GitHub CLI; i386 for Steam), packages (apt name check,
 # base with steam-installer and its i386 libraries, real Flatpaks, extra, explicit uninstall),
-# boot (no GRUB here: skipped), upstream, common, zsh (root's .zshrc with apt's full-update),
+# boot (no GRUB here: skipped), upstream, common, zsh (root's .zshrc), full_update,
 # pipx, virtualbox (off: its kvm setting removed); no Secure Boot or NVIDIA here ('secureboot'
 # covers akmods_mok and nvidia on Debian); desktop and ai_tools skip themselves for root.
 # prepare.yml holds the dpkg lock for the start of the converge: the apt module must wait for it

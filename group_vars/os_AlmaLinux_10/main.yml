@@ -25,14 +25,6 @@ nvidia_foreign_packages: [akmod-nvidia*, xorg-x11-drv-nvidia*, kmod-nvidia-lates
                           kmod-nvidia-open-dkms, nvidia-kmod*]
 nvidia_foreign_packages_allowed: [nvidia-kmod-common]
 
-# The NVIDIA module check (roles/nvidia) before the reboot advice, when it is installed
-zsh_full_update_kmod_check: "[ ! -x /usr/local/bin/nvidia-kmod-check ] || /usr/local/bin/nvidia-kmod-check; "
-# dnf4: without -r, needs-restarting lists processes instead of saying whether to reboot
-zsh_aliases_os:
-  full-update:
-    cmd: "{{ zsh_full_update_tools }}sudo dnf upgrade --refresh -y; {{ zsh_full_update_alpi }}{{ zsh_full_update_kmod_check }}dnf needs-restarting -r"
-    description: Update the flatpaks, the npm, Python and AI tools and the system
-
 # DNF plugins (config-manager, copr, needs-restarting), installed first by roles/repos
 alpi_dnf_plugins: [dnf-plugins-core]
 

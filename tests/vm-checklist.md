@@ -123,9 +123,10 @@ ansible-playbook site.yml -K 2>&1 | tee run2.log
 - [ ] **Flatpaks:** `flatpak list --app` has the defaults (EL also Telegram, Drawy, Inkscape and
       the GNOME ones).
 - [ ] **Fonts (EL):** `cat /usr/local/share/fonts/roboto/.version`; `fc-list : family | grep -c '^Roboto'`.
-- [ ] **Shell** (new login): `echo $SHELL` → zsh; kali-like-alt prompt; `alias | grep -E
-      'full-update|claudecli'`; `full-update` updates what is installed of Flatpak, npm, pipx, uv and the AI tools before dnf,
-      then says whether ALPI has something newer; EL: it ends with `needs-restarting -r`; Fedora:
+- [ ] **Shell** (new login): `echo $SHELL` → zsh; kali-like-alt prompt; `alias claudecli`;
+      `type full-update` → `/usr/local/bin/full-update`, also from bash; run it: dnf, then what is
+      installed of Flatpak, npm, pipx, uv and the AI tools, then ALPI's programs (asks for sudo's
+      password again), whether ALPI has something newer, the reboot advice and a summary; Fedora:
       `nvidia-run` alias present. 📸
 - [ ] **Terminal:** Fedora: Konsole opens with the kali-like-alt profile. EL: **Ptyxis** opens at
       120x35, underline cursor, Fira Code 10, opacity 0.95. 📸 each.
