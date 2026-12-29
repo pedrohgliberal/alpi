@@ -655,3 +655,18 @@ PCB design apps (GitHub issue #7), both optional, in the picker's "Electronics" 
    repository is from 2026-10-30. Hence off by default, with "closed source" in the picker.
 4. **`release_app` source type** for such apps. The `.tar.gz`, not the AppImage: no FUSE 2, and the
    Chromium inside (3D view) has a fixed path for Ubuntu's AppArmor profile.
+
+## Decisions (2026-12-28), GNOME apps on Plasma
+
+A GNOME app offered on Plasma is the distro's package by default. It is its Flatpak only when:
+
+1. the distro has no package for it;
+2. the distro's version is too old; or
+3. the package brings parts of the GNOME desktop (`gnome-shell`, `gnome-session`,
+   `gnome-settings-daemon`, `gnome-software`, GNOME's portal), not just libraries. Check with a dry
+   run of the install on Plasma.
+
+GNOME's libraries do no harm on Plasma: they are only files until an app loads them, and dnf or apt
+updates them with the rest. Dropped: Flatpaks for every GNOME app on Plasma. The first one brings
+GNOME's runtime (1.1 GB, one per runtime version in use), against 3 MB for the package of the app
+that raised the question (GNOME Klotski on Fedora 45, issue #32, not added in the end).
