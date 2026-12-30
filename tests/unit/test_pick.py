@@ -37,8 +37,10 @@ def ids(items):
 def test_fedora_lists_everything_but_hardware_and_feature_packages():
     data, (features, packages) = real_choices("Fedora", "45")
     assert ids(features) == ["steam", "clamav", "virtualbox", "claude_code", "antigravity_cli",
-                             "antigravity_ide", "codex_cli", "opencode_cli", "herdr", "full_update", "dns"]
-    assert [c.id for c in features if not c.default] == ["codex_cli", "opencode_cli", "herdr", "dns"]
+                             "antigravity_ide", "codex_cli", "opencode_cli", "herdr", "mcp_context7", "mcp_chrome_devtools",
+                             "mcp_zotero", "full_update", "dns"]
+    assert [c.id for c in features if not c.default] == ["codex_cli", "opencode_cli", "herdr", "mcp_context7",
+                                                             "mcp_chrome_devtools", "mcp_zotero", "dns"]
     owned = {i for v in data["feature_packages"].values() for i in v}
     assert not owned & set(ids(packages))
     assert {"vim", "chkrootkit", "multimedia", "telegram"} <= set(ids(packages))
@@ -97,6 +99,15 @@ def test_temurin_optional_everywhere(distro, major):
     _, (_, packages) = real_choices(distro, major)
     jdk = next(c for c in packages if c.id == "temurin-jdk")
     assert (jdk.detail, jdk.default) == ("temurin-25-jdk", False)
+
+
+def test_mcp_servers_chrome_devtools_hidden_on_ubuntu_2404():
+    # Its Node.js 18 is too old for chrome-devtools-mcp
+    for distro, major, chrome in (("Fedora", "45", True), ("AlmaLinux", "10", True), ("Debian", "13", True),
+                                  ("Ubuntu", "26", True), ("Ubuntu", "24", False)):
+        _, (features, _) = real_choices(distro, major)
+        names = [n for n in ids(features) if n.startswith("mcp_")]
+        assert names == ["mcp_context7"] + ["mcp_chrome_devtools"] * chrome + ["mcp_zotero"]
 
 
 @pytest.mark.parametrize("distro, major, kicad", [

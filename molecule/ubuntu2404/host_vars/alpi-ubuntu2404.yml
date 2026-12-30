@@ -1,6 +1,8 @@
 ---
 # Optional apps, their names checked here (KiCad and Blender are too big to install in a test)
 packages_add: [kicad, protoflow, blender, temurin-jdk]
+# Off by default: on here, so that the names of what they run on are checked
+features: {mcp_context7: true, mcp_chrome_devtools: true, mcp_zotero: true}
 
 # debian13's verify.yml: the distro's own sources file, its components after roles/repos (all four
 # were there), and packages that must have a candidate
@@ -28,14 +30,14 @@ _golden:
     net.displaycal.DisplayCAL, com.dec05eba.gpu_screen_recorder, com.slack.Slack, com.spotify.Client,
     com.rtosta.zapzap, us.zoom.Zoom, org.zotero.Zotero, org.gtk.Gtk3theme.Breeze, com.markopejic.downloader,
     com.mattjakeman.ExtensionManager, com.github.tchx84.Flatseal, de.haeckerfelix.Fragments, com.github.unrud.VideoDownloader]
-  pipx: [uv, "markitdown[all]", "notebooklm-py[browser]", pdf2docx]
+  pipx: [uv, "markitdown[all]", "notebooklm-py[browser]", pdf2docx, "zotero-command-line[mcp]"]
   # The Gitea and Forgejo CLIs and OpenLogi (its .rpm/.deb), from their releases everywhere (roles/upstream)
   upstream: [fastfetch, forgejo-cli, tea, nerd-fonts-symbols, google-chrome, openlogi]
   extra: [temurin-25-jdk, org.kicad.KiCad, org.blender.Blender, protoflow]
   absent: []
   unavailable: [gstreamer1-plugins-bad-free-extras, vlc-plugins-freeworld, asusctl, supergfxctl, asusctl-rog-gui,
-    mesa-va-drivers-freeworld]
-  features: {amd: true, full_update: true, antigravity_cli: true, antigravity_ide: true, asus: true, claude_code: true, codex_cli: false, opencode_cli: false, herdr: false, clamav: true,
+    mesa-va-drivers-freeworld, npx]
+  features: {amd: true, mcp_context7: true, mcp_chrome_devtools: true, mcp_zotero: true, full_update: true, antigravity_cli: true, antigravity_ide: true, asus: true, claude_code: true, codex_cli: false, opencode_cli: false, herdr: false, clamav: true,
     dns: false, intel: true, nvidia: true, steam: true, virtualbox: true}
   repos: [brave-browser, gh-cli, code, virtualbox, adoptium]
   # KDE forced with KWin 5.27.11 (Kubuntu 24.04's, Plasma 5): the cedilla layer is on

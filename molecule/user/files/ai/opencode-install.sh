@@ -8,6 +8,6 @@ set -eu
 [ "$*" = --no-modify-path ] || { echo "stand-in: would edit the startup files" >&2; exit 1; }
 command -v tar >/dev/null || { echo "stand-in: tar is required" >&2; exit 1; }
 mkdir -p "$HOME/.opencode/bin"
-printf '#!/bin/sh\necho "opencode stand-in"\n' > "$HOME/.opencode/bin/opencode"
+printf '#!/bin/sh\n[ "$1" != mcp ] || exec python3 /srv/alpi-ai/mcp.py opencode "$@"\necho "opencode stand-in"\n' > "$HOME/.opencode/bin/opencode"
 chmod +x "$HOME/.opencode/bin/opencode"
 echo run >> "$HOME/.alpi-installs-opencode"

@@ -10,7 +10,7 @@
         quiet: true
 
 # Play-level environment reaches fact gathering too: env_setup sees the sudo user and the desktop
-- name: User | env_setup + roles/java + roles/zsh + roles/desktop + roles/ai_tools + Flatpak overrides + reminders as user alpi
+- name: User | env_setup + roles/java + roles/zsh + roles/desktop + roles/ai_tools + roles/mcp + Flatpak overrides + reminders as user alpi
   hosts: all
   become: true
   environment:
@@ -60,6 +60,10 @@
       ansible.builtin.import_role:
         name: ai_tools
 
+    - name: User | MCP servers
+      ansible.builtin.import_role:
+        name: mcp
+
     - name: User | full-update
       ansible.builtin.import_role:
         name: full_update
@@ -85,6 +89,12 @@
       ansible.builtin.copy:
         content: "{{ alpi_openlogi_agent_needed | default('unset') }}\n"
         dest: /root/alpi-openlogi-agent-needed
+        mode: "0644"
+
+    - name: User | Record the Zotero fact
+      ansible.builtin.copy:
+        content: "{{ alpi_zotero_config_needed | default('unset') }}\n"
+        dest: /root/alpi-zotero-config-needed
         mode: "0644"
 
     - name: User | Record the final status banner

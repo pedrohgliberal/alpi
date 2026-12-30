@@ -1,0 +1,3 @@
+---
+# The servers with 'on': the feature is on and what it needs is installed
+mcp_wanted: "{{ mcp_servers | alpi_mcp_servers(alpi_feature, alpi_ids_selected) }}"

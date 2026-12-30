@@ -103,6 +103,12 @@ alpi_catalog:
   notebooklm-py:       {all: {pipx: "notebooklm-py[browser]"}}  # + Playwright and Chromium (roles/pipx)
   pdf2docx:            {all: {pipx: pdf2docx}}
 
+  # --- What the MCP servers run on (feature_packages; roles/mcp) ---
+  # npx is in npm's package, about 350 packages more on Debian and Ubuntu; 24.04's Node.js 18 is too old
+  # for chrome-devtools-mcp (20.19+)
+  npx:                 {rpm: nodejs-npm, deb: npm, ubuntu2404: ~}
+  zotero-cli:          {all: {pipx: "zotero-command-line[mcp]"}}
+
   # --- Flatpaks ---
   bitwarden:           {all: {flatpak: com.bitwarden.desktop}}
   displaycal:          {all: {flatpak: net.displaycal.DisplayCAL}}

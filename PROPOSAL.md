@@ -713,3 +713,21 @@ Temurin JDK 25 (GitHub issue #33), checked in containers of the six supported re
    and that path does not exist in their sandbox. Programs opened from the menu do not see it.
 4. **One switch, `java_default`,** for both: with SDKMAN or another default JDK, ALPI only installs it.
 5. **The LTS changes on purpose:** the package is named by version, and so is its directory.
+
+## Decisions (2026-12-30), MCP servers
+
+MCP servers for the AI agents (GitHub issue #13), tried with the real agents in containers:
+
+1. **Three optional servers in the first version:** Context7, Chrome DevTools and Zotero, each a
+   feature, off by default, set up in every agent ALPI installed (Claude Code, Antigravity CLI, Codex,
+   OpenCode). Blender is next; ai-memory needs the user's own server and token.
+2. **ALPI records what it adds** and only changes or removes that. Comparing definitions is not enough:
+   the same server added by hand looks the same, and with the feature off ALPI would remove it.
+3. **The agent's own command, except for Codex,** whose command waits for a browser login when the
+   server is a URL. The result is read back from the agent's file, not from the exit code.
+4. **No key goes through ALPI.** Context7 works without one, at lower limits; a server the user gave a key
+   is theirs and stays. Zotero's is in `zotero-cli`'s configuration, and ALPI reminds to create it.
+5. **Chrome DevTools without its usage statistics,** which it sends to Google by default. Not on Ubuntu
+   24.04, whose Node.js is too old; a newer Node.js from elsewhere was not worth a repository for this.
+6. **Not checked:** a connection from the Antigravity CLI, which needs a login *(check)*. Its
+   configuration is what its own command writes.

@@ -1,0 +1,84 @@
+---
+# One agent (mcp_agent): read its servers, change what differs, read again. The second read decides what is
+# recorded and what is reported, not the commands' exit codes: agy and opencode return 0 when they
+# overwrite, and the vendors change these commands often.
+- name: "MCP | Read the servers ({{ mcp_agent.name }})"
+  ansible.builtin.slurp:
+    src: "{{ user_home }}/{{ item }}"
+  loop: "{{ mcp_agent.files }}"
+  register: _mcp_before
+  failed_when: false
+  no_log: true
+
+- name: "MCP | Plan the changes ({{ mcp_agent.name }})"
+  ansible.builtin.set_fact:
+    _mcp_plan: "{{ _mcp_before.results | alpi_mcp_plan(mcp_agent.name, mcp_wanted, alpi_mcp_record_all.get(mcp_agent.name, {})) }}"
+  no_log: true
+
+- name: "MCP | Report what was left alone ({{ mcp_agent.name }})"
+  ansible.builtin.debug:
+    msg: "{{ _notes | select | list }}"
+  when: _notes | select | list | length > 0
+  vars:
+    _notes:
+      - "{{ (_mcp_plan.error | alpi_warning) if _mcp_plan.error else '' }}"
+      - "{{ (mcp_agent.name ~ ' has its own ' ~ _mcp_plan.kept | join(', ') ~ ': left as it is.') if _mcp_plan.kept else '' }}"
+      - "{{ (mcp_agent.name ~ ': remove ' ~ _mcp_plan.manual | join(', ') ~ ' by hand from ~/' ~ mcp_agent.files | join(' or ~/') ~ ' (ALPI does not rewrite this file).') if _mcp_plan.manual else '' }}"
+
+- name: "MCP | Directory of the agent's file ({{ mcp_agent.name }})"
+  ansible.builtin.file:
+    path: "{{ user_home }}/{{ _mcp_plan.write.path | dirname }}"
+    state: directory
+  become_user: "{{ user_name }}"
+  when: _mcp_plan.write | length > 0
+
+# No mode: a file that exists keeps its own
+- name: "MCP | Write the agent's file ({{ mcp_agent.name }})"
+  ansible.builtin.copy:
+    content: "{{ _mcp_plan.write.content }}"
+    dest: "{{ user_home }}/{{ _mcp_plan.write.path }}"
+    mode: "{{ '0600' if _mcp_plan.write.new else omit }}"
+    follow: true
+  become_user: "{{ user_name }}"
+  when: _mcp_plan.write | length > 0
+  no_log: true
+
+# timeout: a command that starts asking must not stop the run
+- name: "MCP | Run the agent's commands ({{ mcp_agent.name }})"
+  ansible.builtin.command:
+    argv: "{{ ['timeout', '60'] + item }}"
+    chdir: "{{ user_home }}"
+    stdin: ""
+  environment:
+    HOME: "{{ user_home }}"
+    PATH: "{{ user_home }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
+  become_user: "{{ user_name }}"
+  loop: "{{ _mcp_plan.commands }}"
+  loop_control:
+    label: "{{ item | join(' ') }}"
+  failed_when: false
+  changed_when: true
+
+- name: "MCP | Check the result ({{ mcp_agent.name }})"
+  when: _mcp_plan.changes | length > 0 and not ansible_check_mode
+  block:
+    - name: "MCP | Read the servers again ({{ mcp_agent.name }})"
+      ansible.builtin.slurp:
+        src: "{{ user_home }}/{{ item }}"
+      loop: "{{ mcp_agent.files }}"
+      register: _mcp_after
+      failed_when: false
+      no_log: true
+
+    - name: "MCP | Update the record ({{ mcp_agent.name }})"
+      ansible.builtin.set_fact:
+        _mcp_result: "{{ _mcp_result_now }}"
+        alpi_mcp_record_all: "{{ alpi_mcp_record_all | combine({mcp_agent.name: _mcp_result_now.record}) }}"
+      vars:
+        _mcp_result_now: "{{ _mcp_after.results | alpi_mcp_result(mcp_agent.name, _mcp_plan.changes, alpi_mcp_record_all.get(mcp_agent.name, {})) }}"
+      no_log: true
+
+    - name: "MCP | Report what did not work ({{ mcp_agent.name }})"
+      ansible.builtin.debug:
+        msg: "{{ (mcp_agent.name ~ ': these MCP servers could not be set up or removed: ' ~ _mcp_result.failed | join(', ')) | alpi_warning }}"
+      when: _mcp_result.failed | length > 0

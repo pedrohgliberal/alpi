@@ -254,7 +254,7 @@ class TestFeatures:
 
     def test_filters_are_registered(self):
         assert set(alpi.FilterModule().filters()) == {
-            "alpi_resolve", "alpi_warning", "alpi_support", "alpi_apt_components", "alpi_apt_simulation", "alpi_canonical", "alpi_features", "alpi_nvidia_pre_turing", "alpi_nvidia_foreign", "alpi_repos", "alpi_feature_ids",
+            "alpi_mcp_plan", "alpi_mcp_result", "alpi_mcp_servers", "alpi_resolve", "alpi_warning", "alpi_support", "alpi_apt_components", "alpi_apt_simulation", "alpi_canonical", "alpi_features", "alpi_nvidia_pre_turing", "alpi_nvidia_foreign", "alpi_repos", "alpi_feature_ids",
             "alpi_flatpak_overrides", "alpi_cedilla_xwayland", "alpi_zram_plan", "alpi_xwayland_entries", "alpi_steam_launcher", "alpi_luks_aliases", "alpi_invalid_luks", "alpi_zsh_aliases", "alpi_java_alternatives", "alpi_retired_aliases", "alpi_pipx_name", "alpi_pipx_plan",
             "alpi_appimage_release", "alpi_github_release", "alpi_upstream_missing", "alpi_upstream_package_current",
             "alpi_release_headers", "alpi_dns_connections", "alpi_dns_invalid", "alpi_dns_plan",
@@ -1049,3 +1049,114 @@ def test_java_alternatives_jfr_is_the_program_not_the_directory(order):
 
 def test_java_alternatives_without_the_package():
     assert alpi.alpi_java_alternatives("", "") == []
+
+
+# --- roles/mcp ------------------------------------------------------------------------------
+
+C7 = {"url": "https://c7.example/mcp"}
+CDP = {"command": ["npx", "-y", "cdp"]}
+
+
+def reads(**files):
+    names = {"claude": ".claude.json", "agy": "agy.json", "codex": "config.toml", "json": "opencode.json", "jsonc": "opencode.jsonc"}
+    return [{"item": names[k], **({} if v is None else {"content": base64.b64encode(v.encode()).decode()})} for k, v in files.items()]
+
+
+def mcp(on_c7=True, on_cdp=True):
+    return {"context7": {"on": on_c7, "feature": "a", **C7}, "cdp": {"on": on_cdp, "needs": "npx", **CDP}}
+
+
+@pytest.mark.parametrize("agent, files, commands", [
+    ("claude", {"claude": None}, [["claude", "mcp", "add", "-s", "user", "-t", "http", "context7", C7["url"]],
+                                  ["claude", "mcp", "add", "-s", "user", "cdp", "--", "npx", "-y", "cdp"]]),
+    ("agy", {"agy": ""}, [["agy", "mcp", "add", "context7", C7["url"]], ["agy", "mcp", "add", "cdp", "--", "npx", "-y", "cdp"]]),
+    ("opencode", {"json": None, "jsonc": None}, [["opencode", "mcp", "add", "--global", "--url", C7["url"], "context7"],
+                                                 ["opencode", "mcp", "add", "--global", "cdp", "--", "npx", "-y", "cdp"]]),
+])
+def test_mcp_added_with_the_agents_command(agent, files, commands):
+    plan = alpi.alpi_mcp_plan(reads(**files), agent, mcp())
+    assert (plan["commands"], plan["write"], plan["changes"]) == (commands, {}, {"context7": C7, "cdp": CDP})
+
+
+@pytest.mark.parametrize("before", [None, "", '# mine\nmodel = "x"\n', '[tui]\na = 1'])
+def test_mcp_codex_is_written_not_run(before):
+    plan = alpi.alpi_mcp_plan(reads(codex=before), "codex", mcp())
+    assert plan["commands"] == [] and plan["write"]["new"] == (before is None)
+    assert plan["write"]["content"].startswith(before or "[mcp_servers.context7]")
+    after = reads(codex=plan["write"]["content"])
+    assert alpi.alpi_mcp_result(after, "codex", plan["changes"]) == {"record": {"context7": C7, "cdp": CDP}, "failed": []}
+    # a second run has nothing to do, and turning them off gives the file back
+    assert alpi.alpi_mcp_plan(after, "codex", mcp(), {"context7": C7, "cdp": CDP})["changes"] == {}
+    off = alpi.alpi_mcp_plan(after, "codex", mcp(False, False), {"context7": C7, "cdp": CDP})
+    assert off["write"]["content"].strip() == (before or "").strip()
+
+
+def test_mcp_servers_on_with_their_feature_and_what_they_need():
+    servers = {"a": {"feature": "fa"}, "b": {"feature": "fb", "needs": "npx"}, "c": {"feature": "fc"}}
+    on = alpi.alpi_mcp_servers(servers, {"fa": True, "fb": True, "fc": False}, ["git"])
+    assert {n: s["on"] for n, s in on.items()} == {"a": True, "b": False, "c": False}
+    assert alpi.alpi_mcp_servers(servers, {"fb": True}, ["npx"])["b"]["on"]
+
+
+def test_mcp_codex_inline_table_is_left_alone():
+    plan = alpi.alpi_mcp_plan(reads(codex='mcp_servers = {a = {command = "x"}}\n'), "codex", mcp())
+    assert plan["write"] == {} and plan["changes"] == {} and "cannot add" in plan["error"]
+
+
+@pytest.mark.parametrize("entry", [
+    {"type": "http", "url": C7["url"], "headers": {"X-API-Key": "k"}},  # with the user's key
+    {"type": "sse", "url": C7["url"]}, {"type": "http", "url": "https://other"}, {"command": "x"}])
+def test_mcp_the_users_own_server_stays(entry):
+    text = json.dumps({"mcpServers": {"context7": entry}})
+    # even when ALPI had added one of that name before
+    for record in ({}, {"context7": C7}):
+        on = alpi.alpi_mcp_plan(reads(claude=text), "claude", mcp(on_cdp=False), record)
+        assert (on["kept"], on["commands"]) == (["context7"], [])
+        assert alpi.alpi_mcp_plan(reads(claude=text), "claude", mcp(False, False), record)["commands"] == []
+
+
+def test_mcp_the_same_server_added_by_hand_is_not_removed():
+    text = json.dumps({"mcpServers": {"context7": {"type": "http", "url": C7["url"]}}})
+    assert alpi.alpi_mcp_plan(reads(claude=text), "claude", mcp(on_cdp=False))["kept"] == []
+    assert alpi.alpi_mcp_plan(reads(claude=text), "claude", mcp(False, False))["commands"] == []
+    assert alpi.alpi_mcp_plan(reads(claude=text), "claude", mcp(False, False), {"context7": C7})["commands"] == [
+        ["claude", "mcp", "remove", "-s", "user", "context7"]]
+
+
+def test_mcp_switched_off_in_the_agent_stays_off():
+    text = json.dumps({"mcpServers": {"context7": {"serverUrl": C7["url"], "disabled": True}}})
+    assert alpi.alpi_mcp_plan(reads(agy=text), "agy", mcp(on_cdp=False), {"context7": C7})["commands"] == []
+
+
+def test_mcp_a_new_definition_replaces_alpis_old_one():
+    old = {"command": ["npx", "old"]}
+    text = json.dumps({"mcpServers": {"cdp": {"command": "npx", "args": ["old"], "disabled": False}}})
+    plan = alpi.alpi_mcp_plan(reads(agy=text), "agy", mcp(on_c7=False), {"cdp": old})
+    assert plan["commands"] == [["agy", "mcp", "remove", "cdp"], ["agy", "mcp", "add", "cdp", "--", "npx", "-y", "cdp"]]
+
+
+def test_mcp_opencode_reads_both_formats_and_keeps_comments():
+    text = '{ // mine, "x"\n "a": "http://b", "mcp": {"cdp": {"type": "local", "command": ["mine"]},' \
+           ' "servers": {"context7": {"type": "remote", "url": "%s"},}},}' % C7["url"]
+    files = reads(json=None, jsonc=text)
+    assert alpi.alpi_mcp_plan(files, "opencode", mcp())["kept"] == ["cdp"]
+    off = alpi.alpi_mcp_plan(files, "opencode", mcp(False, False), {"context7": C7})
+    assert (off["manual"], off["write"], off["changes"]) == (["context7"], {}, {})
+    plain = json.dumps({"theme": "é", "mcp": {"servers": {"context7": {"type": "remote", "url": C7["url"]}}}})
+    off = alpi.alpi_mcp_plan(reads(json=plain, jsonc=None), "opencode", mcp(False, False), {"context7": C7})
+    assert json.loads(off["write"]["content"]) == {"theme": "é", "mcp": {"servers": {}}}
+    assert (off["write"]["path"], off["changes"]) == ("opencode.json", {"context7": None})
+
+
+def test_mcp_a_broken_file_is_reported_without_its_content():
+    plan = alpi.alpi_mcp_plan(reads(claude='{"key": "secret"'), "claude", mcp())
+    assert plan["commands"] == [] and "could not be read" in plan["error"] and "secret" not in plan["error"]
+
+
+def test_mcp_result_tells_what_did_not_work():
+    text = json.dumps({"mcpServers": {"cdp": {"command": "npx", "args": ["-y", "cdp"]}}})
+    assert alpi.alpi_mcp_result(reads(claude=text), "claude", {"context7": C7, "cdp": CDP}) == {
+        "record": {"cdp": CDP}, "failed": ["context7"]}
+    # one that would not go is still ALPI's
+    assert alpi.alpi_mcp_result(reads(claude=text), "claude", {"cdp": None}, {"cdp": CDP}) == {
+        "record": {"cdp": CDP}, "failed": ["cdp"]}

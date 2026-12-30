@@ -23,6 +23,8 @@ picker_groups:
   - title: Development
     ids: [git, gh, tea, forgejo-cli, vscode, nodejs, temurin-jdk, python3-pip, pipx, uv, shellcheck, google-colab-cli,
           claude_code, antigravity_cli, antigravity_ide, codex_cli, opencode_cli]
+  - title: MCP servers for the AI agents
+    ids: [mcp_context7, mcp_chrome_devtools, mcp_zotero]
   - title: Gaming & virtualization
     ids: [steam, virtualbox]
   # Only the running desktop's ids are listed
@@ -114,6 +116,10 @@ picker_descriptions:
   codex_cli: OpenAI Codex CLI (standalone installer, ~/.local/bin/codex)
   opencode_cli: OpenCode CLI (official installer, ~/.local/bin/opencode)
   antigravity_ide: Antigravity IDE (AppImage in ~/wks/tools/antigravity, menu entry)
+  # MCP servers for the AI agents
+  mcp_context7: Context7, up-to-date library documentation (questions go to its service)
+  mcp_chrome_devtools: Chrome DevTools, lets the agents control Google Chrome
+  mcp_zotero: Zotero library, through zotero-cli (needs your Zotero API key)
   # Gaming & virtualization
   steam: Steam games
   virtualbox: VirtualBox, with Secure Boot signing

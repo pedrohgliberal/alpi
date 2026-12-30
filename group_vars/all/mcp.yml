@@ -1,0 +1,34 @@
+---
+# MCP servers for the AI agents (roles/mcp, issue #13), each an optional feature: set up for the user in
+# every agent ALPI installs. A server has a 'url' (HTTP) or a 'command' (started by the agent);
+# 'needs': the catalog id it runs on, without which it is left out (npx: Ubuntu 24.04's Node.js 18 is
+# too old for chrome-devtools-mcp, which wants 20.19 or newer).
+# ALPI records what it adds (mcp_record) and changes or removes only that: a server of the same name
+# that differs is the user's own. No key goes through ALPI: Context7 works without one (at lower limits),
+# Zotero's is in zotero-cli's own configuration.
+mcp_servers:
+  # Library documentation; the questions go to Context7's service
+  context7:
+    feature: mcp_context7
+    url: https://mcp.context7.com/mcp
+  # Drives Google Chrome (only that browser, in its usual place). Its usage statistics, on by default, are off
+  chrome-devtools:
+    feature: mcp_chrome_devtools
+    needs: npx
+    command: [npx, -y, chrome-devtools-mcp@latest, --no-usage-statistics]
+  zotero:
+    feature: mcp_zotero
+    needs: zotero-cli
+    command: ["{{ user_home }}/.local/bin/zotero-cli", mcp, serve]
+
+# The agents: their feature and the files, in the home, where their servers are (checked 2026-12-30 with
+# Claude Code 2.1.358, Antigravity CLI 1.6.6, Codex 0.180.0 and OpenCode 2.7.0). Each is set up with its own
+# 'mcp add', but for Codex: with a URL that command waits for a login in the browser, so ALPI writes its
+# config.toml. OpenCode has no 'mcp remove': its file is rewritten, unless it has comments.
+mcp_agents:
+  - {name: claude, feature: claude_code, files: [.claude.json]}
+  - {name: agy, feature: antigravity_cli, files: [.gemini/config/mcp_config.json]}
+  - {name: codex, feature: codex_cli, files: [.codex/config.toml]}
+  - {name: opencode, feature: opencode_cli, files: [.config/opencode/opencode.json, .config/opencode/opencode.jsonc]}
+
+mcp_record: "{{ user_home }}/.local/state/alpi/mcp.json"

@@ -8,6 +8,6 @@ api_keys: |
 # As on the GNOME container: a root alias switched off in the picker
 zsh_aliases_selection: {clean-cache: false}
 # Off by default
-features: {codex_cli: true, opencode_cli: true, herdr: true}
+features: {codex_cli: true, opencode_cli: true, herdr: true, mcp_context7: true, mcp_chrome_devtools: true}
 # Temurin, off by default (a stand-in JDK, prepare.yml)
 packages_selection_add: [temurin-jdk]

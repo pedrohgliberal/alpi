@@ -50,6 +50,35 @@
           - "or turn on Settings > General > Launch at login in OpenLogi. Quit Solaar first if it runs."
       when: alpi_openlogi_agent_needed
 
+# zotero-cli's key is the user's to give, and its MCP server does not start without it
+- name: Zotero | Check zotero-cli's configuration
+  when: "'zotero-cli' in alpi_ids_selected and user_name != 'root'"
+  block:
+    - name: Zotero | Look for the configuration
+      ansible.builtin.stat:
+        path: "{{ user_home }}/.config/zotero-cli/config.toml"
+        get_checksum: false
+      register: _zotero_config
+
+    - name: Zotero | Set the configuration fact
+      ansible.builtin.set_fact:
+        alpi_zotero_config_needed: "{{ not _zotero_config.stat.exists }}"
+
+    - name: Zotero | Remind to configure it
+      ansible.builtin.debug:
+        msg:
+          - "The Zotero MCP server needs your API key and library id. As {{ user_name }}, run:"
+          - "  zotero-cli init"
+      when: alpi_zotero_config_needed
+
+# chrome-devtools-mcp only looks for Google Chrome, not Chromium or Brave
+- name: Chrome DevTools | Remind that it needs Google Chrome
+  ansible.builtin.debug:
+    msg: "The Chrome DevTools MCP server needs Google Chrome, which is not selected (google-chrome in ./pick.py)."
+  when:
+    - alpi_feature.mcp_chrome_devtools and 'npx' in alpi_ids_selected
+    - "'google-chrome' not in alpi_ids_selected and user_name != 'root'"
+
 # roles/dns sets the servers only on the connections listed for it (the picker's choice)
 - name: DNS | Remind about the other connections
   ansible.builtin.debug:

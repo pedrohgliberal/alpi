@@ -633,3 +633,111 @@
           - _java.results[3].stdout == 'alpi'
         fail_msg: "{{ _java.results | map(attribute='stdout_lines') | list | to_json }}"
         quiet: true
+
+- name: Verify | roles/mcp, the servers in each agent
+  hosts: all
+  gather_facts: false
+  vars:
+    _url: https://mcp.context7.com/mcp
+    _chrome: [npx, -y, chrome-devtools-mcp@latest, --no-usage-statistics]
+    _zotero: [/home/alpi/.local/bin/zotero-cli, mcp, serve]
+    _mcp_expected:
+      alpi-user-gnome:
+        claude: {context7: [mine], chrome-devtools: "{{ _chrome }}", zotero: "{{ _zotero }}"}
+        agy: {context7: ["{{ _url }}"], chrome-devtools: "{{ _chrome }}", zotero: "{{ _zotero }}", mine: [x]}
+        codex: {context7: ["{{ _url }}"], chrome-devtools: "{{ _chrome }}", zotero: "{{ _zotero }}"}
+        opencode: {context7: ["{{ _url }}"], chrome-devtools: "{{ _chrome }}", zotero: [my-zotero]}
+      alpi-user-ubuntu2404:
+        claude: &no_chrome {context7: ["{{ _url }}"], zotero: "{{ _zotero }}"}
+        agy: *no_chrome
+        codex: *no_chrome
+        opencode: *no_chrome
+      alpi-user-debian13:
+        claude: &no_zotero {context7: ["{{ _url }}"], chrome-devtools: "{{ _chrome }}"}
+        agy: *no_zotero
+        codex: *no_zotero
+        opencode: *no_zotero
+      alpi-user-kde:
+        claude: {}
+        agy: {zotero: "{{ _zotero }}"}
+        codex: {}
+        opencode: {}
+    # ALPI's: what it added and may remove
+    _mcp_ours:
+      alpi-user-gnome: {agy: [chrome-devtools, context7, zotero], claude: [chrome-devtools, zotero], codex: [chrome-devtools, context7, zotero], opencode: [chrome-devtools, context7]}
+      alpi-user-ubuntu2404: {agy: [context7, zotero], claude: [context7, zotero], codex: [context7, zotero], opencode: [context7, zotero]}
+      alpi-user-debian13: {agy: [chrome-devtools, context7], claude: [chrome-devtools, context7], codex: [chrome-devtools, context7], opencode: [chrome-devtools, context7]}
+      alpi-user-kde: {agy: []}
+  tasks:
+    - name: Verify | Read every agent's servers, and ALPI's record
+      ansible.builtin.shell:
+        cmd: |
+          python3 - <<'PY'
+          import json, os, pathlib, tomllib
+          home = pathlib.Path("/home/alpi")
+          def read(name):
+              path = home / name
+              return path.read_text() if path.exists() else ""
+          def js(name):
+              return json.loads("\n".join(l for l in read(name).splitlines() if not l.startswith("//")) or "{}")
+          def flat(entry):
+              if entry.get("headers"):
+                  return list(entry["headers"].values())
+              command = entry.get("command")
+              if command:
+                  return (command if isinstance(command, list) else [command]) + entry.get("args", [])
+              return [entry.get("url") or entry["serverUrl"]]
+          opencode = (js(".config/opencode/opencode.jsonc") or js(".config/opencode/opencode.json")).get("mcp", {})
+          servers = {"claude": js(".claude.json").get("mcpServers", {}),
+                     "agy": js(".gemini/config/mcp_config.json").get("mcpServers", {}),
+                     "codex": tomllib.loads(read(".codex/config.toml")).get("mcp_servers", {}),
+                     "opencode": {**{k: v for k, v in opencode.items() if k != "servers"}, **opencode.get("servers", {})}}
+          record = js(".local/state/alpi/mcp.json")
+          names = [".claude.json", ".gemini/config/mcp_config.json", ".codex/config.toml", ".local/state/alpi/mcp.json"]
+          print(json.dumps({
+              "servers": {a: {n: flat(e) for n, e in s.items()} for a, s in servers.items()},
+              "ours": {a: sorted(s) for a, s in record.items()},
+              "modes": sorted({oct((home / n).stat().st_mode & 0o777) + (home / n).owner() for n in names if (home / n).exists()}),
+              "codex": read(".codex/config.toml"), "claude": js(".claude.json"),
+              "opencode": read(".config/opencode/opencode.jsonc"), "calls": read(".alpi-mcp-calls"),
+              "zotero": pathlib.Path("/root/alpi-zotero-config-needed").read_text().strip()}))
+          PY
+      register: _mcp_out
+      changed_when: false
+
+    - name: Verify | The servers chosen, the user's own untouched, ALPI's recorded
+      ansible.builtin.assert:
+        that:
+          - _mcp.servers == _mcp_expected[inventory_hostname]
+          - _mcp.ours == _mcp_ours[inventory_hostname]
+          - _mcp.modes == ['0o600alpi']
+          - "'codex' not in _mcp.calls"
+          - _mcp.zotero == ('True' if inventory_hostname in ['alpi-user-gnome', 'alpi-user-ubuntu2404'] else 'unset')
+        fail_msg: "{{ _mcp | to_json }}"
+        quiet: true
+      vars:
+        _mcp: "{{ _mcp_out.stdout | from_json }}"
+      when: inventory_hostname in _mcp_expected
+
+    - name: Verify | The rest of the agents' files kept (GNOME, Debian)
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname != 'alpi-user-gnome' or _mcp.codex.startswith('# my settings\nmodel = "x"\n')
+          - inventory_hostname != 'alpi-user-gnome' or (_mcp.claude.numStartups == 7 and '// my settings' in _mcp.opencode)
+          - inventory_hostname != 'alpi-user-debian13' or ('[tui]\nb = 1\n' in _mcp.codex and 'model = "x"' in _mcp.codex)
+        fail_msg: "{{ _mcp | to_json }}"
+        quiet: true
+      vars:
+        _mcp: "{{ _mcp_out.stdout | from_json }}"
+      when: inventory_hostname in _mcp_expected
+
+    - name: Verify | Never on, nothing written (EL, Ubuntu 26.04)
+      ansible.builtin.assert:
+        that:
+          - _mcp.servers.values() | select | list == []
+          - _mcp.ours == {} and _mcp.calls == '' and _mcp.modes == []
+        fail_msg: "{{ _mcp | to_json }}"
+        quiet: true
+      vars:
+        _mcp: "{{ _mcp_out.stdout | from_json }}"
+      when: inventory_hostname not in _mcp_expected

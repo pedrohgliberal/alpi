@@ -24,6 +24,10 @@ features_default:
   codex_cli: false
   opencode_cli: false
   herdr: false
+  # MCP servers in the AI agents installed (roles/mcp, group_vars/all/mcp.yml)
+  mcp_context7: false
+  mcp_chrome_devtools: false
+  mcp_zotero: false
   # The full-update command, for every user and shell (roles/full_update)
   full_update: true
   # Fixed DNS servers on the connections chosen in the picker (roles/dns, group_vars/all/dns.yml)
@@ -38,4 +42,6 @@ feature_packages:
   intel: [libva-intel-driver, intel-media-driver]
   amd: [mesa-va-drivers-freeworld, libva-utils, vdpauinfo]
   nvidia: [nvidia-driver, nvidia-build, nvidia-vulkan, nvidia-vaapi, nvidia-switcheroo, nvidia-check-tools]
+  mcp_chrome_devtools: [npx]
+  mcp_zotero: [zotero-cli]
 

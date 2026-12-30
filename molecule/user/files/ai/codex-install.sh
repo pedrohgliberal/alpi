@@ -9,7 +9,7 @@ set -eu
 command -v tar >/dev/null || { echo "stand-in: tar is required" >&2; exit 1; }
 dir="$HOME/.codex/packages/standalone/current/bin"
 mkdir -p "$HOME/.local/bin" "$dir"
-printf '#!/bin/sh\necho "codex stand-in"\n' > "$dir/codex"
+printf '#!/bin/sh\n[ "$1" != mcp ] || exec python3 /srv/alpi-ai/mcp.py codex "$@"\necho "codex stand-in"\n' > "$dir/codex"
 chmod +x "$dir/codex"
 ln -sf "$dir/codex" "$HOME/.local/bin/codex"
 echo run >> "$HOME/.alpi-installs-codex"

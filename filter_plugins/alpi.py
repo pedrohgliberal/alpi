@@ -835,6 +835,177 @@ def alpi_dns_plan(reads, ipv4, ipv6, on, active=""):
     return plan
 
 
+def _jsonc(text):
+    """JSON with // and /* */ comments and trailing commas (OpenCode's configuration)."""
+    token = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.DOTALL)
+    text = token.sub(lambda m: m.group() if m.group().startswith('"') else " ", text)
+    comma = re.compile(r'"(?:\\.|[^"\\])*"|,(?=\s*[}\]])', re.DOTALL)
+    text = comma.sub(lambda m: m.group() if m.group().startswith('"') else "", text)
+    return json.loads(text) if text.strip() else {}
+
+
+def _mcp_files(reads):
+    """[(path, text or None)] from a slurp loop's results (None: no such file)."""
+    return [(r["item"], base64.b64decode(r["content"]).decode() if "content" in r else None) for r in reads]
+
+
+def _mcp_tables(agent, text):
+    """The {name: entry} tables of one configuration file (ValueError when it cannot be read)."""
+    if agent == "codex":
+        import tomllib  # here: Python 3.11+, only on the controller
+
+        return [tomllib.loads(text or "").get("mcp_servers") or {}]
+    data = _jsonc(text or "")
+    if not isinstance(data, dict):
+        raise ValueError("not a JSON object")
+    if agent != "opencode":
+        return [data.get("mcpServers") or {}]
+    # v2: mcp.servers; v1: the servers right under mcp
+    old = data.get("mcp") or {}
+    return [old.get("servers") or {}, {k: v for k, v in old.items() if k != "servers" and isinstance(v, dict)}]
+
+
+def _mcp_entries(agent, files):
+    return {name: entry for _, text in files for table in _mcp_tables(agent, text) for name, entry in table.items()}
+
+
+def _mcp_definition(entry):
+    """An agent's entry as {url} or {command: [...]}; None when it says anything more (a header, a
+    variable, switched off): not what ALPI writes."""
+    entry = {k: v for k, v in entry.items() if v not in (None, False, "", [], {})}
+    if entry.pop("type", "http") not in ("http", "stdio", "remote", "local"):
+        return None
+    if entry.get("enabled") is True:
+        del entry["enabled"]
+    url = entry.pop("url", None) or entry.pop("serverUrl", None)
+    command, args = entry.pop("command", None), entry.pop("args", [])
+    if entry or bool(url) == bool(command):
+        return None
+    return {"url": url} if url else {"command": (command if isinstance(command, list) else [command]) + args}
+
+
+def _mcp_without(agent, text, name):
+    """The file's text without the server, or None when it cannot be rewritten safely."""
+    if agent == "codex":
+        out, skip = [], False
+        for line in text.splitlines(keepends=True):
+            header = line.strip()
+            if header in (f"[mcp_servers.{name}]", f'[mcp_servers."{name}"]'):
+                skip = True
+                continue
+            skip = skip and bool(header) and not header.startswith("[")
+            if not skip:
+                out.append(line)
+        new = "".join(out)
+        left = {k: v for k, v in _mcp_tables(agent, text)[0].items() if k != name}
+        try:
+            return new if _mcp_tables(agent, new)[0] == left else None
+        except ValueError:
+            return None
+    try:
+        data = json.loads(text)
+    except ValueError:  # comments, which a rewrite would lose
+        return None
+    for table in (data["mcp"].get("servers") or {}, data["mcp"]):
+        table.pop(name, None)
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def alpi_mcp_servers(servers, features, ids):
+    """mcp_servers with 'on': the server's feature is on, and the catalog id it needs is installed."""
+    return {name: {**s, "on": bool(features.get(s["feature"])) and (not s.get("needs") or s["needs"] in ids)}
+            for name, s in servers.items()}
+
+
+def alpi_mcp_plan(reads, agent, servers, record=None):
+    """What to change in one AI agent's MCP servers (roles/mcp).
+
+    reads: the slurp loop over the agent's files; servers: {name: {on, url | command}}; record: what
+    ALPI added before, {name: {url} | {command}}. Only an entry that is still as recorded is
+    changed (its definition moved on) or removed (off); one of the same name that differs, or that
+    ALPI did not add, is the user's.
+    Returns commands (argv lists), write ({path, content, new}, or {}), changes ({name: definition,
+    None when removed}), kept, manual (names to remove by hand) and error.
+    """
+    record = record or {}
+    plan = {"commands": [], "write": {}, "changes": {}, "kept": [], "manual": [], "error": ""}
+    files = _mcp_files(reads)
+    try:
+        entries = _mcp_entries(agent, files)
+    except (ValueError, AttributeError, TypeError) as err:
+        plan["error"] = f"{agent}: its configuration could not be read, so its MCP servers were left alone ({type(err).__name__})."
+        return plan
+    texts = dict(files)
+    # New servers go where the agent's own command would put them: the file there is
+    path = next((p for p, text in files if text is not None), files[0][0])
+    touched = None
+
+    def add(name, want):
+        if agent == "codex":
+            # JSON's strings and lists are TOML's too
+            text = texts[path] or ""
+            lines = [f"[mcp_servers.{name}]"]
+            if "url" in want:
+                lines.append(f"url = {json.dumps(want['url'])}")
+            else:
+                lines += [f"command = {json.dumps(want['command'][0])}", f"args = {json.dumps(want['command'][1:])}"]
+            gap = "" if not text else "\n" if text.endswith("\n") else "\n\n"
+            texts[path] = text + gap + "\n".join(lines) + "\n"
+            return True
+        base = {"claude": ["claude", "mcp", "add", "-s", "user"], "agy": ["agy", "mcp", "add"],
+                "opencode": ["opencode", "mcp", "add", "--global"]}[agent]
+        if "command" in want:
+            plan["commands"].append(base + [name, "--"] + want["command"])
+        elif agent == "opencode":
+            plan["commands"].append(base + ["--url", want["url"], name])
+        else:
+            plan["commands"].append(base + (["-t", "http"] if agent == "claude" else []) + [name, want["url"]])
+        return False
+
+    for name, server in servers.items():
+        want = {k: server[k] for k in ("url", "command") if k in server}
+        have = _mcp_definition(entries[name]) if name in entries else None
+        ours = name in record and have == record[name]
+        if server["on"] and name in entries and have != want and not ours:
+            plan["kept"].append(name)
+        if (server["on"] and have == want) or (name in entries and not ours) or (name not in entries and not server["on"]):
+            continue
+        if name in entries:
+            if agent in ("claude", "agy"):
+                plan["commands"].append([agent, "mcp", "remove"] + (["-s", "user"] if agent == "claude" else []) + [name])
+            else:
+                where = next(p for p, text in files if any(name in t for t in _mcp_tables(agent, text)))
+                new = _mcp_without(agent, texts[where], name)
+                if new is None:
+                    plan["manual"].append(name)
+                    continue
+                texts[where], touched = new, where
+        if server["on"] and add(name, want):
+            touched = path
+        plan["changes"][name] = want if server["on"] else None
+    if touched:
+        try:
+            _mcp_tables(agent, texts[touched])
+        except ValueError:  # e.g. mcp_servers as an inline table, which takes no more tables
+            return dict(plan, commands=[], changes={}, manual=[],
+                        error=f"{agent}: ALPI cannot add to this configuration, so its MCP servers were left alone.")
+        plan["write"] = {"path": touched, "content": texts[touched], "new": dict(files)[touched] is None}
+    return plan
+
+
+def alpi_mcp_result(reads, agent, changes, record=None):
+    """After alpi_mcp_plan's changes, from the files read again: {record: what is ALPI's now, failed: the
+    names that did not end up as planned}."""
+    try:
+        entries = _mcp_entries(agent, _mcp_files(reads))
+    except (ValueError, AttributeError, TypeError):
+        return {"record": record or {}, "failed": sorted(changes)}
+    now = {name: _mcp_definition(entry) for name, entry in entries.items()}
+    failed = [n for n, want in changes.items() if (now.get(n) != want if want else n in entries)]
+    ours = {**(record or {}), **{n: want for n, want in changes.items() if want}}
+    return {"record": {n: d for n, d in ours.items() if now.get(n) == d}, "failed": sorted(failed)}
+
+
 def alpi_warning(message):
     """The message, also printed at once as a warning: full-update hides 'ok' results
     (ANSIBLE_DISPLAY_OK_HOSTS), a debug's message with them. Not Display.warning(): since
@@ -880,4 +1051,7 @@ class FilterModule(object):
             "alpi_dns_connections": alpi_dns_connections,
             "alpi_dns_invalid": alpi_dns_invalid,
             "alpi_dns_plan": alpi_dns_plan,
+            "alpi_mcp_plan": alpi_mcp_plan,
+            "alpi_mcp_result": alpi_mcp_result,
+            "alpi_mcp_servers": alpi_mcp_servers,
         }

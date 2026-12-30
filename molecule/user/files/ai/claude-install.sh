@@ -7,7 +7,7 @@ set -e
 [ "$HOME" = "$(getent passwd "$(id -un)" | cut -d: -f6)" ] || { echo "stand-in: HOME is $HOME" >&2; exit 1; }
 dir="$HOME/.local/share/claude/versions"
 mkdir -p "$HOME/.local/bin" "$dir"
-printf '#!/bin/sh\necho "claude stand-in"\n' > "$dir/9.9.9"
+printf '#!/bin/sh\n[ "$1" != mcp ] || exec python3 /srv/alpi-ai/mcp.py claude "$@"\necho "claude stand-in"\n' > "$dir/9.9.9"
 chmod +x "$dir/9.9.9"
 ln -sf "$dir/9.9.9" "$HOME/.local/bin/claude"
 echo run >> "$HOME/.alpi-installs-claude"

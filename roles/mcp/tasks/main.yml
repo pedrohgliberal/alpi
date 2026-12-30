@@ -1,0 +1,43 @@
+---
+# MCP servers for the AI agents (group_vars/all/mcp.yml). After roles/ai_tools and roles/pipx, which
+# install the agents and zotero-cli; for the user only, like them. The agents' files hold the user's
+# keys, hence no_log on whatever carries their content.
+
+- name: MCP | For the user
+  when: user_name != 'root'
+  block:
+    - name: MCP | Read what ALPI added before
+      ansible.builtin.slurp:
+        src: "{{ mcp_record }}"
+      register: _mcp_file
+      failed_when: false
+
+    - name: MCP | Set the record
+      ansible.builtin.set_fact:
+        alpi_mcp_record_all: "{{ (_mcp_file.content | default('e30=') | b64decode) | from_json }}"
+
+    - name: MCP | Set up each agent
+      ansible.builtin.include_tasks: agent.yml
+      loop: "{{ mcp_agents }}"
+      loop_control:
+        loop_var: mcp_agent
+        label: "{{ mcp_agent.name }}"
+      when:
+        - alpi_feature[mcp_agent.feature]
+        - mcp_wanted.values() | selectattr('on') | list | length > 0 or alpi_mcp_record_all.get(mcp_agent.name, {}) | length > 0
+
+    - name: MCP | Directory for the record
+      ansible.builtin.file:
+        path: "{{ mcp_record | dirname }}"
+        state: directory
+        mode: "0700"
+      become_user: "{{ user_name }}"
+      when: alpi_mcp_record_all | length > 0
+
+    - name: MCP | Keep the record
+      ansible.builtin.copy:
+        content: "{{ alpi_mcp_record_all | to_nice_json }}\n"
+        dest: "{{ mcp_record }}"
+        mode: "0600"
+      become_user: "{{ user_name }}"
+      when: alpi_mcp_record_all | length > 0

@@ -27,7 +27,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   24.04) → user/hardware/DE facts, ported from
   AFPI → `group_by` into `family_<os_family>`, `os_<distro>`, `os_<distro>_<major>` → machine-settings assert →
   `tasks/resolve.yml`), then the roles (`repos`, `update`, `boot`, `memory`, `akmods_mok`, `virtualbox`,
-  `packages`, `upstream`, `java`, `common`, `dns`, `zsh`, `desktop`, `pipx`, `ai_tools`, `full_update`, `clamav`, `asus`, `nvidia` so far),
+  `packages`, `upstream`, `java`, `common`, `dns`, `zsh`, `desktop`, `pipx`, `ai_tools`, `mcp`, `full_update`, `clamav`, `asus`, `nvidia` so far),
   then `tasks/reminders.yml` in `post_tasks` (tag `reminders`, not `always`, so `--tags resolve`
   stays quiet): the `gh auth login` reminder when `gh` is selected and `~/.config/gh/hosts.yml`
   has no `github.com:` (sets `alpi_gh_login_needed`), the OpenLogi agent reminder when
@@ -282,6 +282,19 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   `group_vars/all/ai_tools.yml`; the picker's labels come from
   `picker_descriptions` (`group_vars/all/picker.yml`). `tasks/check.yml` (run by `catalog`) checks the upstream URLs without
   downloading. The alias is `antigravity-ide` because `agy install` deletes `alias antigravity=`.
+- `roles/mcp` (after `ai_tools`; features `mcp_context7`, `mcp_chrome_devtools`, `mcp_zotero`, off;
+  issue #13, PROPOSAL "Decisions (2026-12-30), MCP servers"): `mcp_servers` in every agent of
+  `mcp_agents` whose feature is on (`group_vars/all/mcp.yml`), for the user, skipped for root.
+  `alpi_mcp_plan` reads the agent's own files (JSON, OpenCode's JSONC in both its formats, Codex's
+  TOML) and gives the commands or the text to write; the files are read again and
+  `alpi_mcp_result` says what is now ALPI's, kept in `~/.local/state/alpi/mcp.json`. Only an entry
+  recorded there and still the same is replaced or removed: `agy` and `opencode mcp add` overwrite
+  without a word. Codex's file is written by ALPI: `codex mcp add --url` waits for a browser login.
+  OpenCode has no `mcp remove`: its file is rewritten, or the name reported when it has comments.
+  The files hold keys: `no_log` on every task that carries their content. What a server runs on is a
+  feature package (`npx`, unavailable on Ubuntu 24.04: Node.js 18; `zotero-cli`, pipx), and the role
+  gates on that id (`needs`). Reminders: `zotero-cli init` (`alpi_zotero_config_needed`), Google
+  Chrome not selected.
 - `roles/full_update` (after `ai_tools`; feature `full_update`, on; issue #9, PROPOSAL "Decisions
   (2026-12-29)"): `/usr/local/bin/full-update`, a bash script for every user and shell, from
   `templates/full-update.j2` (never `${#`: Jinja's comment), removed when the feature is off (only
@@ -595,7 +608,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     NVIDIA and loses AFPI's leftover launcher, EL keeps a user's own, Debian and Ubuntu turn the old
     launcher into ALPI's copy of steam-installer's (a stand-in) with the GPU keys; `tasks/reminders.yml`: gh logged in on GNOME, reminded on KDE,
     skipped on EL, the fact recorded in `/root/alpi-gh-login-needed` for verify; the OpenLogi
-    agent's link on GNOME only, `/root/alpi-openlogi-agent-needed`). `roles/full_update` run as alpi from bash and zsh with stand-in managers in `/opt/alpi-stubs`; off on
+    agent's link on GNOME only, `/root/alpi-openlogi-agent-needed`). `roles/mcp` through `files/ai/mcp.py`, a stand-in for the agents' `mcp` commands (servers of the user's own, an
+    earlier run's record, everything off). `roles/full_update` run as alpi from bash and zsh with stand-in managers in `/opt/alpi-stubs`; off on
     Ubuntu 26.04 (by the old alias's saved choice) and KDE. That recipe
     is the way to test any user-specific step (root and the user differ there).
   - `fedora44-personal` and `el10-work` have no systemd: they skip service roles by tag

@@ -445,3 +445,44 @@
         owner: alpi
         mode: "0644"
       when: inventory_hostname in ['alpi-user-kde', 'alpi-user-ubuntu2604']
+
+# What the agents hold before the run (molecule.yml): the user's own servers, and an earlier run's
+- name: Prepare | MCP servers
+  hosts: alpi-user-gnome:alpi-user-debian13:alpi-user-kde
+  gather_facts: false
+  become: true
+  become_user: alpi
+  vars:
+    _z: {command: /home/alpi/.local/bin/zotero-cli, args: [mcp, serve]}
+    _c7: {url: "https://mcp.context7.com/mcp"}
+    _old: [npx, -y, chrome-devtools-mcp@latest]
+    _before:
+      alpi-user-gnome:
+        .claude.json: '{"numStartups": 7, "mcpServers": {"context7": {"type": "http", "url": "https://mcp.context7.com/mcp", "headers": {"X-API-Key": "mine"}}}}'
+        .codex/config.toml: "# my settings\nmodel = \"x\"\n"
+        .config/opencode/opencode.jsonc: "// my settings\n{\"theme\": \"x\", \"mcp\": {\"zotero\": {\"type\": \"local\", \"command\": [\"my-zotero\"]}}}\n"
+        .gemini/config/mcp_config.json: '{"mcpServers": {"mine": {"command": "x", "disabled": true}}}'
+      alpi-user-debian13:
+        .claude.json: "{{ {'mcpServers': {'chrome-devtools': {'type': 'stdio', 'command': 'npx', 'args': _old[1:], 'env': {}}}} | to_json }}"
+        .codex/config.toml: "model = \"x\"\n\n[mcp_servers.zotero]\ncommand = \"/home/alpi/.local/bin/zotero-cli\"\nargs = [\"mcp\", \"serve\"]\n\n[tui]\nb = 1\n"
+        .config/opencode/opencode.json: "{{ {'theme': 'x', 'mcp': {'servers': {'zotero': {'type': 'local', 'command': [_z.command] + _z.args}}}} | to_json }}"
+        .local/state/alpi/mcp.json: "{{ {'claude': {'chrome-devtools': {'command': _old}}, 'codex': {'zotero': {'command': [_z.command] + _z.args}}, 'opencode': {'zotero': {'command': [_z.command] + _z.args}}} | to_json }}"
+      alpi-user-kde:
+        .gemini/config/mcp_config.json: "{{ {'mcpServers': {'context7': {'serverUrl': _c7.url, 'disabled': false}, 'zotero': _z}} | to_json }}"
+        .local/state/alpi/mcp.json: "{{ {'agy': {'context7': _c7}} | to_json }}"
+  tasks:
+    - name: Prepare | Their directories
+      ansible.builtin.file:
+        path: "/home/alpi/{{ item | dirname }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ _before[inventory_hostname].keys() | list }}"
+
+    - name: Prepare | Their files
+      ansible.builtin.copy:
+        content: "{{ item.value if item.value is string else item.value | to_json }}"
+        dest: "/home/alpi/{{ item.key }}"
+        mode: "0600"
+      loop: "{{ _before[inventory_hostname] | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
