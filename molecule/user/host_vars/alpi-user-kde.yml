@@ -12,3 +12,7 @@ zsh_aliases_enabled: {llsa: true, ohmyzsh: false, close-thevoid: true}
 # A volume of this machine's own, after the repository's aliases
 luks_volumes:
   backup: 0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b
+# Temurin, off by default (a stand-in JDK, prepare.yml)
+packages_selection_add: [temurin-jdk]
+# Installed, but not the default JDK
+java_default: false

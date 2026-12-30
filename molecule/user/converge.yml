@@ -10,7 +10,7 @@
         quiet: true
 
 # Play-level environment reaches fact gathering too: env_setup sees the sudo user and the desktop
-- name: User | env_setup + roles/zsh + roles/desktop + roles/ai_tools + Flatpak overrides + reminders as user alpi
+- name: User | env_setup + roles/java + roles/zsh + roles/desktop + roles/ai_tools + Flatpak overrides + reminders as user alpi
   hosts: all
   become: true
   environment:
@@ -42,6 +42,10 @@
 
     - name: User | Cedilla decision with the upgraded KWin
       ansible.builtin.import_tasks: ../../tasks/cedilla.yml
+
+    - name: User | Java
+      ansible.builtin.import_role:
+        name: java
 
     - name: User | Zsh
       ansible.builtin.import_role:

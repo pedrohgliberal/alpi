@@ -11,6 +11,9 @@
     - name: Verify | full-update
       ansible.builtin.include_tasks: ../shared/verify_full_update.yml
 
+    - name: Verify | Temurin, the default JDK
+      ansible.builtin.include_tasks: ../shared/verify_java.yml
+
     - name: Verify | ProtoFlow
       ansible.builtin.include_tasks: ../shared/verify_protoflow.yml
 
@@ -41,6 +44,7 @@
         - https://packages.microsoft.com/yumrepos/vscode
         - https://cli.github.com/packages/rpm
         - https://download.virtualbox.org/virtualbox/rpm/el/
+        - https://packages.adoptium.net/artifactory/rpm/
       register: _repo_files
       changed_when: false
 
@@ -55,6 +59,7 @@
           - [/etc/yum.repos.d/code.repo]
           - [/etc/yum.repos.d/gh-cli.repo]
           - [/etc/yum.repos.d/virtualbox.repo]
+          - [/etc/yum.repos.d/adoptium.repo]
 
     - name: Verify | Same resolution with EL10's ansible-core 2.16
       ansible.builtin.include_tasks: ../shared/verify_native_controller.yml

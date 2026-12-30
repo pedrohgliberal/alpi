@@ -59,7 +59,8 @@
 
 - name: Repos | Add repository files
   ansible.builtin.yum_repository:
-    name: "{{ item.id }}"
+    name: "{{ item.section | default(item.id) }}"
+    file: "{{ item.id }}"
     description: "{{ item.description }}"
     baseurl: "{{ item.baseurl }}"
     gpgkey: "{{ item.gpgkey }}"
@@ -75,7 +76,7 @@
 # repository until the key is in. -y imports it.
 - name: Repos | Import metadata signing keys
   ansible.builtin.command:
-    argv: [dnf, -y, makecache, --repo, "{{ item.id }}"]
+    argv: [dnf, -y, makecache, --repo, "{{ item.section | default(item.id) }}"]
   environment:
     LC_ALL: C
   register: _repo_keys

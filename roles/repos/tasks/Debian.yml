@@ -50,7 +50,7 @@
 - name: Repos | Download repository keys
   ansible.builtin.get_url:
     url: "{{ item.key_url }}"
-    dest: "/var/lib/alpi/apt-keys/{{ item.id }}{{ '.asc' if item.key_url.endswith('.asc') else '.gpg' }}"
+    dest: "/var/lib/alpi/apt-keys/{{ item.id }}{{ '.asc' if item.key_armored | default(item.key_url.endswith('.asc')) else '.gpg' }}"
     mode: "0644"
     timeout: 60
   loop: "{{ alpi_repos_enabled | selectattr('type', 'eq', 'deb822') }}"
@@ -88,6 +88,16 @@
   loop_control:
     label: "{{ item.0.item.id }}"
   when: item.0 is changed or not item.1.stat.exists
+
+# The same repository in the vendor's one-line file, without Signed-By: only its own lines go
+- name: Repos | Remove the vendor's one-line entries
+  ansible.builtin.lineinfile:
+    path: "/etc/apt/sources.list.d/{{ item.vendor_list }}"
+    regexp: "^\\s*deb(-src)?\\s.*{{ item.uris | regex_escape }}"
+    state: absent
+  loop: "{{ alpi_repos_enabled | selectattr('type', 'eq', 'deb822') | selectattr('vendor_list', 'defined') }}"
+  loop_control:
+    label: "{{ item.vendor_list }}"
 
 - name: Repos | Add the repositories
   ansible.builtin.deb822_repository:

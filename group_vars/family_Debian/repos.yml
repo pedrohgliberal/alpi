@@ -6,8 +6,23 @@
 # with different Signed-By values ("Conflicting values set for option Signed-By"; VS Code's .deb
 # writes vscode.sources with /usr/share/keyrings/microsoft.gpg, checked on Debian 13, 2026-10-24),
 # so ALPI rewrites the vendor's file and matches its keyring. An armored key (key_url ending .asc)
-# is dearmored into the keyring, as the vendors' instructions do.
+# is dearmored into the keyring, as the vendors' instructions do; key_armored says so for a URL
+# without the extension. vendor_list: a one-line file the vendor's instructions write without
+# Signed-By; its lines for the same repository are removed (on Ubuntu 24.04 apt refuses every source
+# otherwise, elsewhere it warns; checked 2026-12-30).
 alpi_repos_family:
+  # The suite is the release's codename (trixie, noble, resolute)
+  adoptium:
+    type: deb822
+    description: Eclipse Adoptium (Temurin)
+    file: adoptium
+    uris: https://packages.adoptium.net/artifactory/deb
+    suites: "{{ ansible_facts['distribution_release'] }}"
+    components: main
+    key_url: https://packages.adoptium.net/artifactory/api/gpg/key/public
+    key_armored: true
+    keyring: /usr/share/keyrings/adoptium.gpg
+    vendor_list: adoptium.list
   brave-browser:
     type: deb822
     description: Brave Browser

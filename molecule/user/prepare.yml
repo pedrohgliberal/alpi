@@ -402,3 +402,46 @@
                 GTK_USE_PORTAL=1
           loop_control:
             label: "{{ item.app }}"
+
+# Two JDKs of shell scripts in the distro's own alternatives: Temurin's paths, and another one that
+# wins by priority. keytool follows java on RPM, and is its own alternative on Debian, as in the packages.
+- name: Prepare | Stand-in JDKs
+  hosts: all
+  gather_facts: false
+  vars:
+    _other: /usr/lib/jvm/other-jdk
+  tasks:
+    - name: Prepare | Their programs and alternatives
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          prio=2500
+          for home in {{ java_home }} {{ _other }}; do
+            mkdir -p $home/bin
+            for p in java javac keytool; do printf '#!/bin/sh\necho %s\n' $home > $home/bin/$p; chmod 755 $home/bin/$p; done
+            {% if 'apt' in group_names %}
+            for p in java javac keytool; do update-alternatives --install /usr/bin/$p $p $home/bin/$p $prio; done
+            {% else %}
+            update-alternatives --install /usr/bin/java java $home/bin/java $prio --slave /usr/bin/keytool keytool $home/bin/keytool
+            update-alternatives --install /usr/bin/javac javac $home/bin/javac $prio
+            {% endif %}
+            prio=9000
+          done
+        creates: "{{ _other }}"
+      vars:
+        java_home: "{{ '/usr/lib/jvm/temurin-25-jdk-amd64' if 'apt' in group_names else '/usr/lib/jvm/java-25-temurin-jdk' }}"
+
+    - name: Prepare | The other JDK set by hand (Ubuntu 24.04)
+      ansible.builtin.command: "update-alternatives --set java {{ _other }}/bin/java"
+      changed_when: true
+      when: inventory_hostname == 'alpi-user-ubuntu2404'
+
+    - name: Prepare | JAVA_HOME from an earlier run (KDE, Ubuntu 26.04)
+      ansible.builtin.blockinfile:
+        path: /home/alpi/.bashrc
+        marker: "# {mark} ALPI JAVA_HOME"
+        block: export JAVA_HOME=/usr/lib/jvm/earlier
+        create: true
+        owner: alpi
+        mode: "0644"
+      when: inventory_hostname in ['alpi-user-kde', 'alpi-user-ubuntu2604']

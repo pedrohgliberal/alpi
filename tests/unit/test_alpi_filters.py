@@ -255,7 +255,7 @@ class TestFeatures:
     def test_filters_are_registered(self):
         assert set(alpi.FilterModule().filters()) == {
             "alpi_resolve", "alpi_warning", "alpi_support", "alpi_apt_components", "alpi_apt_simulation", "alpi_canonical", "alpi_features", "alpi_nvidia_pre_turing", "alpi_nvidia_foreign", "alpi_repos", "alpi_feature_ids",
-            "alpi_flatpak_overrides", "alpi_cedilla_xwayland", "alpi_zram_plan", "alpi_xwayland_entries", "alpi_steam_launcher", "alpi_luks_aliases", "alpi_invalid_luks", "alpi_zsh_aliases", "alpi_retired_aliases", "alpi_pipx_name", "alpi_pipx_plan",
+            "alpi_flatpak_overrides", "alpi_cedilla_xwayland", "alpi_zram_plan", "alpi_xwayland_entries", "alpi_steam_launcher", "alpi_luks_aliases", "alpi_invalid_luks", "alpi_zsh_aliases", "alpi_java_alternatives", "alpi_retired_aliases", "alpi_pipx_name", "alpi_pipx_plan",
             "alpi_appimage_release", "alpi_github_release", "alpi_upstream_missing", "alpi_upstream_package_current",
             "alpi_release_headers", "alpi_dns_connections", "alpi_dns_invalid", "alpi_dns_plan",
         }
@@ -1013,3 +1013,39 @@ def test_dns_plan_off_restores_only_alpis_servers():
     plan = alpi.alpi_dns_plan([read(mixed)], V4, V6, False)
     assert plan["modify"][0]["args"] == ["ipv4.dns", "", "ipv4.ignore-auto-dns", "no"]
     assert plan["kept"] == ["Home"]
+
+
+# --- roles/java -----------------------------------------------------------------------------
+
+T = "/usr/lib/jvm/java-25-temurin-jdk"
+
+
+def test_java_alternatives_sets_what_another_jdk_or_the_priority_decides():
+    # EL10 with OpenJDK 21: java is the distro's, javac Temurin's by priority; keytool follows java
+    offers = f"/var/lib/alternatives/java:{T}/bin/java\n/var/lib/alternatives/java:{T}/bin/keytool\n" \
+             f"/var/lib/alternatives/javac:{T}/bin/javac"
+    choices = f"jre_21\tauto\t/usr/lib/jvm/java-21-openjdk\njava  \tauto  \t/usr/lib/jvm/java-21-openjdk/bin/java\n" \
+              f"javac  \tauto  \t{T}/bin/javac\n"
+    assert alpi.alpi_java_alternatives(offers, choices) == [
+        {"name": "java", "path": f"{T}/bin/java"}, {"name": "javac", "path": f"{T}/bin/javac"}]
+
+
+def test_java_alternatives_nothing_left_once_set_by_hand():
+    offers = f"/var/lib/dpkg/alternatives/jexec:{T}/lib/jexec\n/var/lib/dpkg/alternatives/java:{T}/bin/java"
+    choices = f"java   manual   {T}/bin/java\njexec   manual   {T}/lib/jexec\n"
+    assert alpi.alpi_java_alternatives(offers, choices) == []
+    # by hand, but another JDK
+    other = choices.replace(f"{T}/bin/java", "/usr/lib/jvm/other/bin/java")
+    assert alpi.alpi_java_alternatives(offers, other) == [{"name": "java", "path": f"{T}/bin/java"}]
+
+
+@pytest.mark.parametrize("order", [("bin", "lib"), ("lib", "bin")])
+def test_java_alternatives_jfr_is_the_program_not_the_directory(order):
+    # Adoptium's .deb registers both; lib/jfr is a directory
+    offers = "\n".join(f"/var/lib/dpkg/alternatives/jfr:{T}/{d}/jfr" for d in order)
+    assert alpi.alpi_java_alternatives(offers, f"jfr auto {T}/lib/jfr") == [{"name": "jfr", "path": f"{T}/bin/jfr"}]
+    assert alpi.alpi_java_alternatives(offers, f"jfr manual {T}/bin/jfr") == []
+
+
+def test_java_alternatives_without_the_package():
+    assert alpi.alpi_java_alternatives("", "") == []

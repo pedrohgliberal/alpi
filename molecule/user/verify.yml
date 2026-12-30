@@ -606,3 +606,30 @@
             quiet: true
           vars:
             _xw_on_zoom: "{{ _xw_kept.results[-1].content | b64decode }}"
+
+- name: Verify | roles/java, the default JDK
+  hosts: all
+  gather_facts: false
+  vars:
+    _java_on: "{{ inventory_hostname not in ['alpi-user-kde', 'alpi-user-ubuntu2604'] }}"
+    _java_temurin: "{{ '/usr/lib/jvm/temurin-25-jdk-amd64' if 'apt' in group_names else '/usr/lib/jvm/java-25-temurin-jdk' }}"
+  tasks:
+    - name: Verify | Run the default java, javac and keytool; read the alternatives and the .bashrc files
+      ansible.builtin.shell: "{{ item }}"
+      loop:
+        - for p in java javac keytool; do $p; done
+        - LC_ALL=C update-alternatives {{ '--get-selections' if 'apt' in group_names else '--list' }} | grep -E '^(java|javac|keytool)\s' | awk '{print $2}' | sort -u
+        - grep -h JAVA_HOME= /home/alpi/.bashrc /home/alpi/.zshrc /root/.bashrc /root/.zshrc || true
+        - stat -c %U /home/alpi/.bashrc
+      register: _java
+      changed_when: false
+
+    - name: Verify | Temurin set by hand with JAVA_HOME in all four files, or neither
+      ansible.builtin.assert:
+        that:
+          - _java.results[0].stdout_lines == [_java_temurin if _java_on else '/usr/lib/jvm/other-jdk'] * 3
+          - _java.results[1].stdout == ('manual' if _java_on else 'auto')
+          - _java.results[2].stdout_lines == (['export JAVA_HOME=' ~ _java_temurin] * 4 if _java_on else [])
+          - _java.results[3].stdout == 'alpi'
+        fail_msg: "{{ _java.results | map(attribute='stdout_lines') | list | to_json }}"
+        quiet: true

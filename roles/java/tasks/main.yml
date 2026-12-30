@@ -1,0 +1,50 @@
+---
+# Temurin as the default JDK (group_vars/all/java.yml; issue #33): its programs pinned in
+# alternatives, and JAVA_HOME in .bashrc (.zshrc's is in roles/zsh's managed block). The packages'
+# own priority is not enough: on EL10 the distro's OpenJDK 21 keeps 'java' while 'javac' is
+# Temurin's, and on Ubuntu OpenJDK 26 wins.
+
+- name: Java | Default programs
+  when: java_is_default | bool
+  block:
+    # The registry's files, one per alternative, name every candidate
+    - name: Java | List the alternatives Temurin offers
+      ansible.builtin.command:
+        argv: [grep, -rE, "^{{ java_home }}/(bin|lib)/[^/]+$", "{{ java_alternatives_dir }}"]
+      register: _java_offers
+      changed_when: false
+      check_mode: false
+      # 1: none (check mode, before the package is in); 2: no directory yet
+      failed_when: false
+
+    - name: Java | Read the current choices
+      ansible.builtin.command:
+        argv: "{{ java_alternatives_list }}"
+      environment:
+        LC_ALL: C
+      register: _java_choices
+      changed_when: false
+      check_mode: false
+      when: _java_offers.stdout | length > 0
+
+    # Set by hand ('manual'), so that a JDK installed later does not take over
+    - name: Java | Make Temurin the default
+      ansible.builtin.command:
+        argv: [update-alternatives, --set, "{{ item.name }}", "{{ item.path }}"]
+      loop: "{{ _java_offers.stdout | alpi_java_alternatives(_java_choices.stdout | default('')) }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: true
+
+# create: a user without a .bashrc gets one; with nothing to write, no file is made
+- name: Java | JAVA_HOME in .bashrc
+  ansible.builtin.blockinfile:
+    path: "{{ item.home }}/.bashrc"
+    marker: "# {mark} ALPI JAVA_HOME"
+    block: "export JAVA_HOME={{ java_home }}"
+    create: true
+    state: "{{ 'present' if java_is_default | bool else 'absent' }}"
+  become_user: "{{ item.name }}"
+  loop: "{{ zsh_users }}"
+  loop_control:
+    label: "{{ item.name }}"

@@ -62,3 +62,11 @@ alpi_repos_os:
     baseurl: "https://download.virtualbox.org/virtualbox/rpm/el/{{ ansible_facts['distribution_major_version'] }}/$basearch"
     gpgkey: https://www.virtualbox.org/download/oracle_vbox_2016.asc
     repo_gpgcheck: true
+  # Eclipse Temurin (catalog: temurin-jdk); no almalinux/10 there, RHEL's is the one. File and section named as in Adoptium's
+  # instructions, or a machine that followed them gets the repository twice
+  adoptium:
+    type: yum
+    section: Adoptium
+    description: Eclipse Adoptium (Temurin)
+    baseurl: "https://packages.adoptium.net/artifactory/rpm/rhel/{{ ansible_facts['distribution_major_version'] }}/$basearch"
+    gpgkey: https://packages.adoptium.net/artifactory/api/gpg/key/public

@@ -42,6 +42,8 @@ alpi_catalog:
   ripgrep:       {all: ripgrep}                     # EPEL on EL
   shellcheck:    {rpm: ShellCheck, deb: shellcheck}
   tea:           {all: {upstream: tea}}             # Gitea CLI; apt's tea-cli is years behind
+  # Adoptium's JDK, the current LTS, as the default java (roles/java; java_home is in family_*/java.yml)
+  temurin-jdk:   {all: temurin-25-jdk, repo: adoptium}
   testdisk:      {all: testdisk}
   tmux:          {all: tmux}
   tuptime:       {all: tuptime}

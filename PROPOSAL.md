@@ -699,3 +699,17 @@ GNOME; not measured yet)*. Today this covers Drawy: Fedora's package, Flathub el
 6. **A newer ALPI is only reported.** The Antigravity IDE and ProtoFlow update themselves.
 7. **ALPI's part shows only what changes, fails or warns.** The playbook run by hand still shows
    every task. An unreachable forge is a warning, or it would look like nothing to update.
+
+## Decisions (2026-12-30), Eclipse Temurin
+
+Temurin JDK 25 (GitHub issue #33), checked in containers of the six supported releases:
+
+1. **From Adoptium's own repository, optional.** It has `temurin-25-jdk` for all six, so dnf or apt
+   updates it. Dropped: the tarball, which ALPI would have to update.
+2. **The default JDK, set by hand in alternatives.** The package's priority is not enough: with
+   AlmaLinux 10's OpenJDK 21 installed, `java` stayed at 21 while `javac` was 25. The other JDKs stay
+   installed, and packages that need one keep theirs.
+3. **JAVA_HOME in the shells, not in the session.** Flatpak apps inherit the session's environment,
+   and that path does not exist in their sandbox. Programs opened from the menu do not see it.
+4. **One switch, `java_default`,** for both: with SDKMAN or another default JDK, ALPI only installs it.
+5. **The LTS changes on purpose:** the package is named by version, and so is its directory.

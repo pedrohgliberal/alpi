@@ -4,3 +4,12 @@
 
 - name: Prepare | No udevd
   ansible.builtin.import_playbook: ../shared/no_udevd.yml
+
+- name: Prepare | The distro's OpenJDK, next to Temurin (roles/java)
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Prepare | Install Fedora's newest OpenJDK
+      ansible.builtin.dnf:
+        name: java-latest-openjdk-headless
+        state: present

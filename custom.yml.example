@@ -58,6 +58,10 @@ flatpak_overrides: {}
 # XWayland. auto follows the KWin version; true/false force it (KDE only). Undone when off.
 cedilla_xwayland: auto
 
+# Temurin (temurin-jdk, optional) as the default java, with JAVA_HOME in .bashrc and .zshrc. false: only
+# installed; for SDKMAN or another default JDK (which one: sudo update-alternatives --config java)
+java_default: true
+
 # Swap on compressed RAM (group_vars/all/memory.yml). zram: auto turns it on unless the machine
 # has its own zram setup or zswap is on; false switches it off. zram_size: a zram-generator
 # expression (MiB, 'ram' = RAM), empty = min(ram, 8192). hibernate: true reminds you when the

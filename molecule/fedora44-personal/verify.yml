@@ -11,6 +11,9 @@
     - name: Verify | full-update
       ansible.builtin.include_tasks: ../shared/verify_full_update.yml
 
+    - name: Verify | Temurin, the default JDK
+      ansible.builtin.include_tasks: ../shared/verify_java.yml
+
     - name: Verify | ProtoFlow
       ansible.builtin.include_tasks: ../shared/verify_protoflow.yml
 

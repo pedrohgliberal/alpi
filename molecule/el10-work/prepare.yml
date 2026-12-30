@@ -78,3 +78,24 @@
           repo_gpgcheck: true
       loop_control:
         label: "{{ item.name }}"
+
+    # Adoptium's own instructions name the section and the file differently
+    - name: Prepare | Adoptium's repository file, as its instructions write it
+      ansible.builtin.yum_repository:
+        name: Adoptium
+        file: adoptium
+        description: Adoptium
+        baseurl: https://packages.adoptium.net/artifactory/rpm/rhel/10/$basearch
+        gpgkey: https://packages.adoptium.net/artifactory/api/gpg/key/public
+        gpgcheck: true
+        enabled: true
+
+# With it alone, EL's 'java' would stay at 21 next to Temurin's 'javac' (roles/java)
+- name: Prepare | The distro's OpenJDK
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Prepare | Install OpenJDK 21
+      ansible.builtin.dnf:
+        name: java-21-openjdk-headless
+        state: present

@@ -91,6 +91,14 @@ def test_blender_optional_from_flathub_everywhere(distro, major):
     assert (blender.detail, blender.default) == ("flatpak org.blender.Blender", False)
 
 
+@pytest.mark.parametrize("distro, major", [("Fedora", "44"), ("Fedora", "45"), ("AlmaLinux", "10"),
+                                           ("Debian", "13"), ("Ubuntu", "24"), ("Ubuntu", "26")])
+def test_temurin_optional_everywhere(distro, major):
+    _, (_, packages) = real_choices(distro, major)
+    jdk = next(c for c in packages if c.id == "temurin-jdk")
+    assert (jdk.detail, jdk.default) == ("temurin-25-jdk", False)
+
+
 @pytest.mark.parametrize("distro, major, kicad", [
     ("Fedora", "44", "kicad, kicad-doc"), ("Fedora", "45", "kicad, kicad-doc"), ("AlmaLinux", "10", "flatpak org.kicad.KiCad"),
     ("Debian", "13", "flatpak org.kicad.KiCad"), ("Ubuntu", "24", "flatpak org.kicad.KiCad"),

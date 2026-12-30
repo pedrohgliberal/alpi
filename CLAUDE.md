@@ -27,7 +27,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   24.04) → user/hardware/DE facts, ported from
   AFPI → `group_by` into `family_<os_family>`, `os_<distro>`, `os_<distro>_<major>` → machine-settings assert →
   `tasks/resolve.yml`), then the roles (`repos`, `update`, `boot`, `memory`, `akmods_mok`, `virtualbox`,
-  `packages`, `upstream`, `common`, `dns`, `zsh`, `desktop`, `pipx`, `ai_tools`, `full_update`, `clamav`, `asus`, `nvidia` so far),
+  `packages`, `upstream`, `java`, `common`, `dns`, `zsh`, `desktop`, `pipx`, `ai_tools`, `full_update`, `clamav`, `asus`, `nvidia` so far),
   then `tasks/reminders.yml` in `post_tasks` (tag `reminders`, not `always`, so `--tags resolve`
   stays quiet): the `gh auth login` reminder when `gh` is selected and `~/.config/gh/hosts.yml`
   has no `github.com:` (sets `alpi_gh_login_needed`), the OpenLogi agent reminder when
@@ -90,7 +90,10 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   `apt_components` added to its sources in either format (`alpi_apt_components`, only the
   release's suites, `cdrom:` lines left alone), then `deb822` repositories written under the
   vendor's own file name and keyring path (`file`, `keyring`; `.asc` keys dearmored): two files
-  for one repository with different `Signed-By` make apt refuse every source. i386 multiarch
+  for one repository with different `Signed-By` make apt refuse every source (`vendor_list`: a
+  one-line file from the vendor's instructions loses its lines for that repository; `key_armored`:
+  an armored key whose URL has no `.asc`). `section`: a yum repository whose section name is not its
+  file's (Adoptium). i386 multiarch
   (`dpkg --add-architecture`) when a selected id is in `apt_i386_ids` (Steam's 32-bit libraries,
   the NVIDIA driver's), never removed.
 - `roles/packages`: name checks first (`check_<os_family>.yml`: dnf dry run with `--allowerasing`
@@ -196,6 +199,15 @@ parity; code comes in step by step, ported from them. Changes made there in the 
 - `alpi_ids_selected` (`resolve.yml`): catalog ids that will be installed (base + extra, minus
   unavailable). Roles gate their configuration on it (`clamav`, `asus`, `zsh`), never on a
   feature flag alone.
+- `roles/java` (after `packages`; catalog id `temurin-jdk`, off; issue #33, PROPOSAL "Decisions
+  (2026-12-30)"): Adoptium's `temurin-25-jdk` as the default JDK while `java_default`
+  (`group_vars/all/java.yml`) is on. `alpi_java_alternatives` compares the registry's files (`grep`
+  in `java_alternatives_dir`) with the current choices and gives what to `--set`: by hand, since by
+  priority EL10's OpenJDK 21 keeps `java` (not `javac`) and Ubuntu's OpenJDK 26 wins. JAVA_HOME
+  (`java_home`, per family) in `~/.bashrc` (own block, root and the user, removed when off) and in
+  zsh's managed block (`zsh_java_env`); never in `/etc/environment`, which Flatpak apps inherit. Also
+  tagged `upstream`, so `full-update` runs it: upgrading the `.deb` drops the choice. The next LTS:
+  catalog and `java_home` together.
 - `roles/zsh`: Oh My Zsh, theme (`files/kali-like-alt.zsh-theme`), plugins, login shell and the
   managed aliases block for `zsh_users` (root + the user); only when `zsh` is selected. Aliases
   are named definitions (decided 2026-10-25): `zsh_aliases` in `group_vars/all/zsh.yml` plus the
@@ -465,7 +477,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     AlmaLinux 10.2's release packages, from the vault, on the Alma instance: the stale `stream`
     variable, whatever the image's age),
     `shared/verify_terminal_tools.yml` (all personal and work scenarios): icons through fontconfig,
-    `zellij` and `colab` run, and `shared/verify_protoflow.yml`: ProtoFlow's libraries are all there,
+    `zellij` and `colab` run, `shared/verify_java.yml`: Temurin is the default next to the distro's OpenJDK,
+    and `shared/verify_protoflow.yml`: ProtoFlow's libraries are all there,
     `fedora44-personal`, `fedora45-personal` (the same settings and `verify.yml` on Fedora 45),
     `el10-work` (real installs, heaviest apps skipped, AlmaLinux's NVIDIA driver installed on a
     kernel its `prepare.yml` installs first (`kernel-core`, `kernel-modules`); a hybrid laptop:
@@ -560,7 +573,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     whose id has 'debug', `/etc/default/grub` and a logging `grub2-mkconfig`; Debian 13, group
     `apt`: the values grub-mkconfig would source from `/etc/default/grub` and `grub.d`, with an
     Ubuntu-style drop-in hiding the menu before ALPI's, and a logging `update-grub`), `user`
-    (`roles/zsh` + `roles/desktop` + `roles/ai_tools` for a regular user `alpi`, so root and the user differ: aliases
+    (`roles/java` (stand-in JDKs in the real alternatives) + `roles/zsh` + `roles/desktop` + `roles/ai_tools` for a regular user `alpi`, so root and the user differ: aliases
     split (exact lists per container: an alias off in GNOME's selection, KDE's custom.yml overriding its
     selection both ways, `claudecli` gone where Claude Code is off), API keys block for alpi only, legacy `.zshrc` blocks removed from both; the converge play sets `environment:` SUDO_USER
     and XDG_CURRENT_DESKTOP, which fact gathering sees too, and becomes alpi through sudo; GNOME

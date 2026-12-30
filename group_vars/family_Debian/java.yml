@@ -1,0 +1,5 @@
+---
+# roles/java: where Adoptium's package puts the JDK, and the alternatives registry
+java_home: /usr/lib/jvm/temurin-25-jdk-amd64
+java_alternatives_dir: /var/lib/dpkg/alternatives
+java_alternatives_list: [update-alternatives, --get-selections]

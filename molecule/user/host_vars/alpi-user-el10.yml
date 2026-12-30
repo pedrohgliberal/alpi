@@ -10,3 +10,5 @@ luks_volumes:
 zsh_aliases_custom:
 # Off by default
 features: {codex_cli: true, opencode_cli: true, herdr: true}
+# Temurin, off by default (a stand-in JDK, prepare.yml)
+packages_selection_add: [temurin-jdk]

@@ -38,6 +38,9 @@
     - { role: packages, tags: [packages] }
     # After packages: software the distro does not package, from its vendor's releases
     - { role: upstream, tags: [upstream] }
+    # Temurin as the default JDK. 'upstream' too, the part full-update runs: an upgrade of the .deb
+    # removes its alternatives and adds them again, which forgets the choice
+    - { role: java, tags: [java, upstream] }
     - { role: common, tags: [common] }
     # Fixed DNS servers on the connections chosen in the picker, and the alpi-dns script
     - { role: dns, tags: [dns] }

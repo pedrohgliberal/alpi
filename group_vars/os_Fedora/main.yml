@@ -26,3 +26,11 @@ alpi_repos_os:
   asus-linux:
     type: copr
     name: lukenukem/asus-linux
+  # Eclipse Temurin (catalog: temurin-jdk). File and section named as in Adoptium's
+  # instructions, or a machine that followed them gets the repository twice
+  adoptium:
+    type: yum
+    section: Adoptium
+    description: Eclipse Adoptium (Temurin)
+    baseurl: "https://packages.adoptium.net/artifactory/rpm/fedora/{{ ansible_facts['distribution_major_version'] }}/$basearch"
+    gpgkey: https://packages.adoptium.net/artifactory/api/gpg/key/public

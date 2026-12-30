@@ -512,6 +512,32 @@ def alpi_zsh_aliases(definitions, enabled, installed, root=False):
     return "\n".join(lines)
 
 
+def alpi_java_alternatives(offers, choices):
+    """What 'update-alternatives --set' must change for a JDK's programs to be the default:
+    [{name, path}] (roles/java).
+
+    offers: grep's '<registry>/<name>:<path>' lines, the JDK's paths in the alternatives registry.
+    On RPM, java's file also names the paths that follow it (keytool): only a path of the
+    alternative's own name is a candidate. Adoptium's .deb offers jfr twice, the program in bin/
+    and the directory lib/jfr: bin/ wins. choices: '<name> <auto|manual> <path>' lines
+    (alternatives --list, update-alternatives --get-selections). One already set by hand to that
+    path is left out; an automatic one is not, since a JDK installed later could take it.
+    """
+    current = {}
+    for line in choices.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) == 3:
+            current[parts[0]] = (parts[1], parts[2].strip())
+    wanted = {}
+    for line in offers.splitlines():
+        registry, _, path = line.partition(":")
+        name = registry.rsplit("/", 1)[-1]
+        if path.endswith(f"/bin/{name}") or (path.endswith(f"/{name}") and name not in wanted):
+            wanted[name] = path
+    return [{"name": name, "path": path} for name, path in sorted(wanted.items())
+            if current.get(name) != ("manual", path)]
+
+
 def alpi_retired_aliases(choices, retired):
     """The features an alias choice ({alias: bool}) now stands for: retired ({alias: feature}) names
     the aliases that became features, so a choice saved before that still counts."""
@@ -842,6 +868,7 @@ class FilterModule(object):
             "alpi_luks_aliases": alpi_luks_aliases,
             "alpi_invalid_luks": alpi_invalid_luks,
             "alpi_zsh_aliases": alpi_zsh_aliases,
+            "alpi_java_alternatives": alpi_java_alternatives,
             "alpi_retired_aliases": alpi_retired_aliases,
             "alpi_pipx_name": alpi_pipx_name,
             "alpi_pipx_plan": alpi_pipx_plan,

@@ -96,6 +96,12 @@ zsh_editor_env: |
   export VISUAL=nvim
   {% endif %}
 
+# Temurin as the default JDK (roles/java, which writes the same to .bashrc), in both blocks
+zsh_java_env: |
+  {% if 'temurin-jdk' in alpi_ids_selected | default([]) and java_default | bool %}
+  export JAVA_HOME={{ java_home }}
+  {% endif %}
+
 # API key exports for the user's .zshrc come from api_keys in the optional vault
 # group_vars/all/secrets.yml (see README). Not defaulted here: files in group_vars/all load in
 # alphabetical order, so a default in this file would override secrets.yml.

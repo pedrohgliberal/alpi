@@ -21,7 +21,7 @@ picker_groups:
   - title: Electronics
     ids: [kicad, kicad-packages3d, protoflow]
   - title: Development
-    ids: [git, gh, tea, forgejo-cli, vscode, nodejs, python3-pip, pipx, uv, shellcheck, google-colab-cli,
+    ids: [git, gh, tea, forgejo-cli, vscode, nodejs, temurin-jdk, python3-pip, pipx, uv, shellcheck, google-colab-cli,
           claude_code, antigravity_cli, antigravity_ide, codex_cli, opencode_cli]
   - title: Gaming & virtualization
     ids: [steam, virtualbox]
@@ -103,6 +103,7 @@ picker_descriptions:
   forgejo-cli: Forgejo CLI (fj)
   vscode: Visual Studio Code
   nodejs: Node.js
+  temurin-jdk: Eclipse Temurin JDK 25 (Java, LTS), as the default java and JAVA_HOME
   python3-pip: pip, Python package installer
   pipx: pipx, Python apps in their own environments
   uv: uv, Python package and project manager

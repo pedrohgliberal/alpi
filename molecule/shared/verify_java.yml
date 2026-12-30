@@ -1,0 +1,43 @@
+---
+# Temurin (temurin-jdk) next to the distro's OpenJDK (prepare.yml): the default in bash and zsh,
+# and in alternatives by hand, not by priority. root is the user here.
+- name: Verify | Ask bash and zsh for java
+  ansible.builtin.command:
+    argv: ["{{ item }}", -ic, 'echo "home=$JAVA_HOME"; java -version 2>&1; javac -version; for p in java javac jar keytool jfr; do readlink -f "$(command -v $p)"; done']
+  loop: [bash, zsh]
+  register: _java_shells
+  changed_when: false
+
+- name: Verify | JAVA_HOME, java, javac, jar, keytool and jfr are Temurin 25's
+  ansible.builtin.assert:
+    that:
+      - "'home=' ~ java_home in item.stdout_lines"
+      - "item.stdout is search('Temurin-25')"
+      - "item.stdout is search('(?m)^javac 25')"
+      - item.stdout_lines[-5:] == ['java', 'javac', 'jar', 'keytool', 'jfr'] | map('regex_replace', '^', java_home ~ '/bin/') | list
+    fail_msg: "{{ item.stdout }}"
+    quiet: true
+  loop: "{{ _java_shells.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Verify | Read the alternatives
+  ansible.builtin.command:
+    argv: "{{ java_alternatives_list }}"
+  register: _java_alts
+  changed_when: false
+
+- name: Verify | List java's candidates
+  ansible.builtin.command:
+    argv: [grep, -E, '^/usr/lib/jvm/.*/bin/java$', "{{ java_alternatives_dir }}/java"]
+  register: _java_distro
+  changed_when: false
+
+- name: Verify | The distro's OpenJDK is there too, and Temurin's programs are set by hand
+  ansible.builtin.assert:
+    that:
+      - _java_alts.stdout_lines | select('search', '^javac?\\s+manual\\s+' ~ java_home ~ '/bin/') | list | length == 2
+      - _java_alts.stdout_lines | select('search', '\\sauto\\s+' ~ java_home ~ '/') | list == []
+      - _java_distro.stdout_lines | length > 1
+    fail_msg: "{{ _java_alts.stdout }}"
+    quiet: true

@@ -1,0 +1,11 @@
+---
+# Eclipse Temurin (catalog id temurin-jdk, off by default; roles/java, issue #33), from Adoptium's
+# repository. The package is versioned (temurin-25-jdk, the current LTS): moving to the next LTS
+# means changing the catalog and java_home (group_vars/family_*/java.yml) together.
+#
+# true: 'java', 'javac' and the rest are Temurin's (alternatives), and JAVA_HOME is set in .bashrc
+# and .zshrc, for the user and root. In the shells only, not /etc/environment: Flatpak apps inherit
+# the session's environment, and that path does not exist in their sandbox.
+# false (custom.yml): installed next to the others; the choice in alternatives is left as it is, and
+# ALPI's JAVA_HOME goes. For SDKMAN, or another default JDK.
+java_default: true

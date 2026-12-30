@@ -1,0 +1,3 @@
+---
+# Temurin selected and wanted as the default JDK (java_default, group_vars/all/java.yml)
+java_is_default: "{{ 'temurin-jdk' in alpi_ids_selected and java_default | bool }}"
