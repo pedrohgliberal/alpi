@@ -26,6 +26,28 @@
         tasks_from: kwin_igpu.yml
       when: nvidia_kwin_igpu | bool
 
+    # Issue #27: now and then the service is no longer active on the second run (idempotence), and
+    # Molecule removes the containers before anyone can look. It exits 0, without a restart, when it
+    # loses its D-Bus name (dbus-broker stopped or restarted), so the bus's log is here as well
+    - name: Services | Was switcheroo-control stopped since the last run?
+      ansible.builtin.shell: |
+        # Never started yet: the first run
+        [ -n "$(systemctl show switcheroo-control.service -p ActiveEnterTimestamp --value)" ] || exit 0
+        systemctl is-active --quiet switcheroo-control.service && exit 0
+        systemctl show switcheroo-control.service dbus-broker.service \
+          -p Id,ActiveState,SubState,Result,ExecMainCode,ExecMainStatus,NRestarts,ActiveEnterTimestamp,InactiveEnterTimestamp
+        journalctl -b --no-pager -o short-precise -n 60 -t systemd -t dbus-broker -t dbus-broker-launch \
+          -t switcheroo-control -t kernel
+      register: _switcheroo_stopped
+      changed_when: false
+      failed_when: false
+      when: inventory_hostname == 'alpi-svc-on'
+
+    - name: Services | What stopped switcheroo-control (issue 27)
+      ansible.builtin.debug:
+        var: _switcheroo_stopped.stdout_lines
+      when: _switcheroo_stopped.stdout | default('') | length > 0
+
     - name: Services | switcheroo-control (roles/nvidia)
       ansible.builtin.include_role:
         name: nvidia
