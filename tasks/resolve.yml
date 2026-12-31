@@ -102,9 +102,9 @@
 
 - name: Resolve | Look up the catalog
   ansible.builtin.set_fact:
-    alpi_pkgs: "{{ alpi_ids_base | alpi_resolve(alpi_catalog, alpi_catalog_keys_used, alpi_catalog_aliases) }}"
-    alpi_pkgs_extra: "{{ alpi_ids_extra | reject('in', alpi_ids_base) | list | alpi_resolve(alpi_catalog, alpi_catalog_keys_used, alpi_catalog_aliases) }}"
-    alpi_pkgs_absent: "{{ alpi_ids_absent | alpi_resolve(alpi_catalog, alpi_catalog_keys_used, alpi_catalog_aliases) }}"
+    alpi_pkgs: "{{ alpi_ids_base | alpi_resolve(alpi_catalog, alpi_catalog_keys_used, alpi_catalog_aliases, alpi_kernel_suffix) }}"
+    alpi_pkgs_extra: "{{ alpi_ids_extra | reject('in', alpi_ids_base) | list | alpi_resolve(alpi_catalog, alpi_catalog_keys_used, alpi_catalog_aliases, alpi_kernel_suffix) }}"
+    alpi_pkgs_absent: "{{ alpi_ids_absent | alpi_resolve(alpi_catalog, alpi_catalog_keys_used, alpi_catalog_aliases, alpi_kernel_suffix) }}"
 
 - name: Resolve | Check package ids
   ansible.builtin.assert:

@@ -84,6 +84,23 @@
     is_secure_boot: "{{ secure_boot_raw.rc == 0 and (secure_boot_raw.stdout | trim) == '1' }}"
   tags: [always]
 
+# Ubuntu's desktop images install the HWE kernel (24.04.5: 7.0, against linux-generic's 6.8), and
+# headers and prebuilt modules must follow it (alpi_resolve). The metapackage says which kernel the
+# machine keeps getting; the name has the release, since 26.04 also has a hwe-24.04 one.
+- name: Env Setup | Look for Ubuntu's HWE kernel
+  ansible.builtin.command: "dpkg-query -W -f '${db:Status-Status}' linux-image-generic-hwe-{{ ansible_facts['distribution_version'] }}"
+  register: _hwe_kernel
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: ansible_facts['distribution'] == 'Ubuntu'
+  tags: [always]
+
+- name: Env Setup | Set the kernel flavour
+  ansible.builtin.set_fact:
+    alpi_kernel_suffix: "{{ ('-hwe-' ~ ansible_facts['distribution_version']) if _hwe_kernel.stdout | default('') == 'installed' else '' }}"
+  tags: [always]
+
 # -nn adds the [vendor:device] ids (NVIDIA's generation, below); the names stay.
 - name: Env Setup | Detect GPU Type
   ansible.builtin.shell: lspci -nn | grep -iE "vga|3d|display"

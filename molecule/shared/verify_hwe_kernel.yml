@@ -1,0 +1,64 @@
+---
+# Ubuntu with the HWE kernel, as its desktop images install it (#16): the headers and the NVIDIA
+# modules follow that kernel. A stand-in for the metapackage (empty, dpkg only) makes env_setup find
+# it; apt then resolves the real module packages in a dry run. Last in a scenario: it stays installed.
+- name: Verify | Ubuntu's HWE kernel
+  when: ansible_facts['distribution'] == 'Ubuntu'
+  vars:
+    _hwe: "-hwe-{{ ansible_facts['distribution_version'] }}"
+  block:
+    - name: Verify | No HWE kernel yet, the usual names
+      ansible.builtin.assert:
+        that:
+          - alpi_kernel_suffix == ''
+          - "'linux-headers-generic' in alpi_pkgs.native"
+        quiet: true
+
+    - name: Verify | Install the stand-in metapackage
+      ansible.builtin.shell: |
+        set -e
+        d=$(mktemp -d); mkdir "$d/DEBIAN"
+        printf 'Package: linux-image-generic%s\nVersion: 99\nArchitecture: all\nMaintainer: ALPI tests <root@localhost>\nDescription: stand-in\n' '{{ _hwe }}' > "$d/DEBIAN/control"
+        chmod 755 "$d"
+        dpkg-deb --build "$d" /tmp/alpi-hwe.deb
+        dpkg -i /tmp/alpi-hwe.deb
+      changed_when: true
+
+    - name: Verify | Resolve again
+      ansible.builtin.include_tasks: ../../tasks/env_setup.yml
+
+    - name: Verify | Headers and modules of the HWE kernel, none of the GA one's
+      ansible.builtin.assert:
+        that:
+          - alpi_kernel_suffix == _hwe
+          - ('linux-headers-generic' ~ _hwe) in alpi_pkgs.native
+          - alpi_pkgs.native | select('match', '^linux-modules-nvidia-\\d+-open-generic' ~ _hwe ~ '$') | list | length == 1
+          - alpi_pkgs.native | select('match', '^linux-.*-generic$') | list == []
+        fail_msg: "suffix={{ alpi_kernel_suffix }}, native={{ alpi_pkgs.native }}"
+        quiet: true
+
+    - name: Verify | Dry run of both NVIDIA branches and the headers
+      ansible.builtin.command:
+        argv: "{{ ['apt-get', 'install', '-s'] + item }}"
+      environment: {LC_ALL: C}
+      loop:
+        - "{{ (['nvidia-driver'] | alpi_resolve(alpi_catalog, alpi_catalog_keys, alpi_catalog_aliases, _hwe)).native + ['linux-headers-generic' ~ _hwe] }}"
+        - "{{ (['nvidia-driver'] | alpi_resolve(alpi_catalog, nvidia_legacy_catalog_keys + alpi_catalog_keys, alpi_catalog_aliases, _hwe)).native + ['linux-headers-generic' ~ _hwe] }}"
+      register: _hwe_run
+      changed_when: false
+
+    # One kernel only (a second one was what the GA module brought in), and nothing built
+    - name: Verify | One kernel, its module, no DKMS
+      ansible.builtin.assert:
+        that:
+          - _images | length == 1
+          - _modules == _images
+          - item.stdout is not search('(?m)^Inst (dkms|nvidia-dkms)')
+        fail_msg: "images={{ _images }}, modules={{ _modules }}"
+        quiet: true
+      vars:
+        _images: "{{ item.stdout | regex_findall('(?m)^Inst linux-image-(\\d\\S*)') | unique }}"
+        _modules: "{{ item.stdout | regex_findall('(?m)^Inst linux-modules-nvidia-\\d+(?:-open)?-(\\d\\S*)') | unique }}"
+      loop: "{{ _hwe_run.results }}"
+      loop_control:
+        label: "{{ item.item[0] }}"

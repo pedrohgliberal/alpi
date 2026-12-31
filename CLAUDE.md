@@ -407,6 +407,11 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   RPM Fusion's `akmod-nvidia-580xx` picks its modules while it builds: proprietary when `lspci` shows a
   GPU older than Turing, open otherwise. So a container without a stand-in `lspci` builds the open ones
   (`modinfo -F license nvidia`: `Dual MIT/GPL` instead of `NVIDIA`), which is not a bug in ALPI.
+- Ubuntu's kernel flavour (`alpi_kernel_suffix`, `env_setup`; #16): `-hwe-<release>` when
+  `linux-image-generic-hwe-<release>` is installed, as Ubuntu's desktop images do (Kubuntu's 24.04 too,
+  not its 26.04; servers run `linux-generic`), else empty. `alpi_resolve` adds it to the catalog's
+  `linux-headers-generic` and `linux-modules-nvidia-*-generic`, so the catalog names only the GA ones;
+  a user's `pkg:` name is left alone.
   `is_intel_panel` (only looked up with NVIDIA): an i915/xe card in `/sys/class/drm` with an eDP
   connector, i.e. a hybrid laptop whose built-in panel hangs off the iGPU.
 - `roles/dns` (after `common`; feature `dns`, off; issue #3, PROPOSAL "Decisions (2026-11-24)"):

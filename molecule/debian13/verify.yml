@@ -75,3 +75,6 @@
   tasks:
     - name: Verify | The 580 set, and no DKMS build
       ansible.builtin.include_tasks: ../shared/verify_nvidia_legacy.yml
+
+    - name: Verify | The HWE kernel (Ubuntu; last, it leaves a stand-in installed)
+      ansible.builtin.include_tasks: ../shared/verify_hwe_kernel.yml

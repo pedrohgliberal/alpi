@@ -11,10 +11,16 @@ from urllib.parse import urlsplit
 RAW_PREFIXES = {"pkg": "native", "flatpak": "flatpak", "pipx": "pipx"}
 
 
-def alpi_resolve(ids, catalog, keys, aliases=None):
+# Ubuntu packages that follow a kernel flavour: headers and Canonical's prebuilt NVIDIA modules
+KERNEL_FLAVOUR_RE = re.compile(r"^(linux-(?:headers|modules-nvidia-\d+(?:-open)?)-generic)$")
+
+
+def alpi_resolve(ids, catalog, keys, aliases=None, kernel_suffix=""):
     """Resolve logical ids for the current distro.
 
     keys: catalog keys to try, most specific first (e.g. ["el10", "el", "all"]).
+    kernel_suffix: "-hwe-24.04" where Ubuntu runs its HWE kernel (env_setup): the catalog's
+    linux-headers-generic and linux-modules-nvidia-NNN[-open]-generic get it. Never a user's pkg:.
     Returns a dict:
       native / flatpak / pipx: names to install with the package manager / Flatpak / pipx (pipx
                    values are PyPI specs, extras included: "markitdown[all]");
@@ -74,6 +80,8 @@ def alpi_resolve(ids, catalog, keys, aliases=None):
                 swap = value.get("swap", swap)
                 value = value["native"]
             names = [str(v) for v in value] if isinstance(value, (list, tuple)) else [str(value)]
+            if kernel_suffix:
+                names = [KERNEL_FLAVOUR_RE.sub(lambda m: m.group(1) + kernel_suffix, n) for n in names]
             add("native", names)
             if swap:
                 add("swap", names)

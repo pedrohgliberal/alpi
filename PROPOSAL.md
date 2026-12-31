@@ -764,3 +764,16 @@ run on such a GPU *(check)*. This replaces what decision 4 of 2026-11-16 says ab
    pinned nothing, and on 24.04 it made apt add `dkms` and `nvidia-dkms-620-open`. The scenarios now fail
    if DKMS comes in.
 4. **With GPUs of two generations, the newest decides,** as before.
+
+## Decisions (2026-12-31), Ubuntu's HWE kernel
+
+GitHub issue #16, checked in the ISO manifests and in containers; not booted *(check)*:
+
+1. **The modules follow the installed kernel's flavour.** Ubuntu's and Kubuntu's 24.04.3 to 24.04.5
+   desktop images install `linux-generic-hwe-24.04` (7.0 in 24.04.5), while ALPI installed the NVIDIA
+   module for `linux-generic` (6.8). That brought in a second kernel, 6.8, and left 7.0 without a
+   driver, on new GPUs too. On 26.04 both kernels are the same version today, which will not last.
+2. **Told by the metapackage, not by the running kernel:** it is what brings the next kernels.
+3. **A suffix added while resolving, not more catalog keys:** two releases, two flavours and two driver
+   branches would be eight entries to keep in step.
+4. **What an earlier run installed stays:** ALPI does not remove the 6.8 kernel or its module.

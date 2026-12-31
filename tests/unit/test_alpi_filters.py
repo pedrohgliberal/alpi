@@ -204,6 +204,18 @@ class TestFeatures:
     def test_feature_ids_ignore_unknown_flags(self):
         assert alpi.alpi_feature_ids({"x": ["a"]}, {}) == []
 
+    def test_kernel_suffix(self):
+        catalog = {"nv": {"all": ["nvidia-driver-620-open", "linux-modules-nvidia-620-open-generic", "libnvidia-gl-620:i386"]},
+                   "nv580": {"all": {"native": ["linux-modules-nvidia-580-generic"], "swap": True}},
+                   "vb": {"all": ["virtualbox-7.2", "linux-headers-generic"]}}
+        ids = ["nv", "nv580", "vb", "pkg:linux-headers-generic"]
+        out = alpi.alpi_resolve(ids, catalog, ["all"], None, "-hwe-24.04")
+        assert out["native"] == ["nvidia-driver-620-open", "linux-modules-nvidia-620-open-generic-hwe-24.04",
+                                 "libnvidia-gl-620:i386", "linux-modules-nvidia-580-generic-hwe-24.04",
+                                 "virtualbox-7.2", "linux-headers-generic-hwe-24.04", "linux-headers-generic"]
+        assert out["swap"] == ["linux-modules-nvidia-580-generic-hwe-24.04"]
+        assert "linux-headers-generic" in alpi.alpi_resolve(["vb"], catalog, ["all"])["native"]
+
     # `lspci -nn` display lines, as env_setup's gpu_info holds them
     MX450 = "01:00.0 3D controller [0302]: NVIDIA Corporation TU117M [GeForce MX450] [10de:1f97] (rev a1)"
     GTX1060 = "01:00.0 VGA compatible controller [0300]: NVIDIA Corporation GP106 [GeForce GTX 1060 6GB] [10de:1c03] (rev a1)"
