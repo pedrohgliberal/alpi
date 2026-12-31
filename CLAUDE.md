@@ -397,10 +397,13 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   source's packages (`nvidia_foreign_packages` globs minus `nvidia_foreign_packages_allowed`,
   `alpi_nvidia_foreign` over `rpm -qa`) stop the run in `resolve.yml` when the driver is selected.
 - Hardware features (`alpi_hardware_features`: nvidia, asus, intel, amd) follow detection and can
-  only be vetoed; their packages come from `feature_packages`. NVIDIA counts as not detected when
-  every NVIDIA GPU predates Turing (`is_nvidia_pre_turing`, from the device ids of `lspci -nn`,
-  `alpi_nvidia_pre_turing`) and the distro's driver has only open modules
-  (`nvidia_open_modules_only`: AlmaLinux 10), with a message (`alpi_nvidia_unsupported`).
+  only be vetoed; their packages come from `feature_packages`. NVIDIA counts as not detected, with
+  a message (`alpi_nvidia_unsupported`), when every NVIDIA GPU predates Maxwell
+  (`is_nvidia_pre_maxwell`), or predates Turing (`is_nvidia_pre_turing`; both from the device ids of
+  `lspci -nn`) where the driver has only open modules (`nvidia_open_modules_only`: AlmaLinux 10).
+  Otherwise a pre-Turing GPU takes the 580 branch where the distro sets
+  `nvidia_legacy_catalog_keys` (Fedora, Ubuntu; `alpi_nvidia_legacy`): those keys go first in
+  `alpi_catalog_keys_used`, which every catalog lookup uses. Debian's 550 drives both.
   `is_intel_panel` (only looked up with NVIDIA): an i915/xe card in `/sys/class/drm` with an eDP
   connector, i.e. a hybrid laptop whose built-in panel hangs off the iGPU.
 - `roles/dns` (after `common`; feature `dns`, off; issue #3, PROPOSAL "Decisions (2026-11-24)"):
@@ -519,7 +522,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     the unreadable source on apt is an unreachable `.list`, and both package managers' messages
     start the same, so a case has one `expect`), `flags` (env_setup on Fedora 44 and AlmaLinux 10 with the hardware flags as
     key=value extra vars, i.e. strings: `is_nvidia=true` turns NVIDIA on, `=false` keeps the
-    others off; `is_nvidia_pre_turing=true` turns it off on AlmaLinux only), `debian13` (env_setup + resolution on Debian 13; golden values like `catalog`;
+    others off; `is_nvidia_pre_turing=true` turns it off on AlmaLinux and picks the 580 branch on Fedora, `is_nvidia_pre_maxwell=true` turns it off on Fedora too), `debian13` (env_setup + resolution on Debian 13; golden values like `catalog`;
     `roles/repos`, then every name of the golden set checked with apt, nothing installed),
     `debian13-personal` (`site.yml` on Debian 13, skipping what `fedora44-personal` skips: real
     installs as in `fedora44-personal`, Steam with its i386 libraries; `prepare.yml` holds the dpkg lock
@@ -630,8 +633,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     `extra_opts`) and checks the static hostname; the transient one is left to the VM.
   - Extra vars win over set_fact, so detected hardware is pinned with
     `provisioner.options.extra-vars`: all false in `.config/molecule/config.yml`. A scenario that
-    sets its own `extra-vars` replaces that string, so it lists all six (`is_nvidia`,
-    `is_nvidia_pre_turing`, `is_intel_panel`, `is_asus`, `is_intel`, `is_amd`). Never let a scenario detect hardware: `lspci` in a rootless container
+    sets its own `extra-vars` replaces that string, so it lists all seven (`is_nvidia`,
+    `is_nvidia_pre_turing`, `is_nvidia_pre_maxwell`, `is_intel_panel`, `is_asus`, `is_intel`, `is_amd`). Never let a scenario detect hardware: `lspci` in a rootless container
     sees the host's GPU once `pciutils` is installed, and `/sys/class/drm` is the host's.
   - Images are bare: `shared/prepare.yml` installs python3 and sudo; the podman connection runs
     `raw` without a shell (wrap in `sh -c`). Bare Fedora lacks the Python rpm bindings, so verify

@@ -1,0 +1,56 @@
+---
+# The 580 branch's packages (nvidia_legacy_catalog_keys: a Maxwell, Pascal or Volta GPU) resolve
+# to the reviewed set and install together: a dry run, nothing installed. The hardware is pinned to
+# a newer GPU in these scenarios, so the ids are looked up here with the legacy keys. Skipped where
+# the distro has no such keys. The repositories are already on (roles/repos).
+- name: Verify | The NVIDIA 580 set
+  when: nvidia_legacy_catalog_keys | length > 0
+  vars:
+    _legacy: >-
+      {{ feature_packages.nvidia
+         | alpi_resolve(alpi_catalog, nvidia_legacy_catalog_keys + alpi_catalog_keys, alpi_catalog_aliases) }}
+    _expected:
+      Fedora: [akmod-nvidia-580xx, xorg-x11-drv-nvidia-580xx, xorg-x11-drv-nvidia-580xx-cuda,
+               xorg-x11-drv-nvidia-580xx-libs, xorg-x11-drv-nvidia-580xx-libs.i686,
+               xorg-x11-drv-nvidia-580xx-cuda-libs]
+      Ubuntu: [nvidia-driver-580, linux-modules-nvidia-580-generic, "libnvidia-gl-580:i386"]
+  block:
+    - name: Verify | The 580 names, and no other branch's
+      ansible.builtin.assert:
+        that:
+          - _expected[ansible_facts['distribution']] | difference(_legacy.native) == []
+          - _legacy.native | select('match', '^(akmod-nvidia|xorg-x11-drv-nvidia(-(cuda|libs|cuda-libs|libs.i686))?|.*-open.*)$') | list == []
+          - _legacy.missing + _legacy.unknown == []
+        fail_msg: "{{ _legacy | to_json }}"
+        quiet: true
+
+    - name: Verify | Dry run of the 580 set
+      ansible.builtin.command:
+        argv: >-
+          {{ (['dnf', 'install', '--assumeno', '--allowerasing'] if ansible_facts['os_family'] == 'RedHat'
+              else ['apt-get', 'install', '-s']) + _legacy.native }}
+      environment: {LC_ALL: C}
+      register: _legacy_run
+      changed_when: false
+      failed_when: false
+
+    - name: Verify | It resolves, with nothing built where the modules come signed
+      ansible.builtin.assert:
+        that:
+          - "'No match for argument' not in _out and 'Unable to locate' not in _out"
+          - "('Transaction Summary' in _out) if ansible_facts['os_family'] == 'RedHat' else (_legacy_run.rc == 0)"
+          - "ansible_facts['os_family'] == 'RedHat' or _out is not search('(?m)^Inst (dkms|nvidia-dkms)')"
+        fail_msg: "{{ _out[-3000:] }}"
+        quiet: true
+      vars:
+        _out: "{{ _legacy_run.stdout ~ '\n' ~ _legacy_run.stderr }}"
+
+# The usual set on Ubuntu too: a transitional metapackage in the catalog pulled DKMS in (#25)
+- name: Verify | Dry run of Ubuntu's usual NVIDIA set
+  ansible.builtin.command:
+    argv: "{{ ['apt-get', 'install', '-s'] + (['nvidia-driver'] | alpi_resolve(alpi_catalog, alpi_catalog_keys, alpi_catalog_aliases)).native }}"
+  environment: {LC_ALL: C}
+  register: _usual_run
+  changed_when: false
+  failed_when: _usual_run.rc != 0 or _usual_run.stdout is search('(?m)^Inst (dkms|nvidia-dkms)')
+  when: ansible_facts['distribution'] == 'Ubuntu'

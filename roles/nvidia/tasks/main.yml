@@ -73,7 +73,7 @@
           when: kmod_signer == 'akmods'
 
         - name: NVIDIA | Build and sign the module (akmods)
-          ansible.builtin.command: akmods --force --kernel {{ ansible_facts['kernel'] }} --akmod nvidia
+          ansible.builtin.command: akmods --force --kernel {{ ansible_facts['kernel'] }} --akmod {{ nvidia_akmod }}
           register: nvidia_akmods
           changed_when: nvidia_akmods.rc == 0
           failed_when: false

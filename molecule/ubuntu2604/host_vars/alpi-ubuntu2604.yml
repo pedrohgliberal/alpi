@@ -8,8 +8,8 @@ features: {mcp_context7: true, mcp_chrome_devtools: true, mcp_zotero: true, mcp_
 # were there), and packages that must have a candidate
 _apt_sources: ubuntu.sources
 _apt_components: main universe restricted multiverse
-_apt_candidates: [brave-browser, code, gh, virtualbox-7.2, steam-installer, nvidia-driver-615-open,
-                  linux-modules-nvidia-615-open-generic, "libnvidia-gl-615:i386", ubuntu-restricted-addons]
+_apt_candidates: [brave-browser, code, gh, virtualbox-7.2, steam-installer, nvidia-driver-620-open,
+                  linux-modules-nvidia-620-open-generic, "libnvidia-gl-620:i386", ubuntu-restricted-addons]
 
 # Expected full resolved sets (verify.yml), reviewed 2026-10-25: Ubuntu 26.04 names checked with
 # apt (main, restricted, universe, multiverse, Oracle's resolute); KDE, GNOME and all hardware
@@ -22,8 +22,8 @@ _golden:
     chkrootkit, lynis, rkhunter, unhide, argyll, brave-browser, brave-origin, gh, inkscape, code,
     ubuntu-restricted-addons, libavcodec-extra, kde-config-gtk-style, kpat, ktorrent, plasma-sdk, flatseal,
     gnome-tweaks, steam-installer, clamav, clamav-freshclam, virtualbox-7.2, linux-headers-generic, gcc, make,
-    i965-va-driver, intel-media-va-driver-non-free, vainfo, vdpauinfo, nvidia-driver-615-open,
-    linux-modules-nvidia-615-open-generic, "libnvidia-gl-615:i386", nvidia-vaapi-driver, npm]
+    i965-va-driver, intel-media-va-driver-non-free, vainfo, vdpauinfo, nvidia-driver-620-open,
+    linux-modules-nvidia-620-open-generic, "libnvidia-gl-620:i386", nvidia-vaapi-driver, npm]
   # ffmpeg's entry-wide swap: harmless, the allowerasing install is dnf only
   swap: [ffmpeg]
   flatpak: [org.chromium.Chromium, com.discordapp.Discord, org.kde.drawy, org.telegram.desktop, com.bitwarden.desktop,

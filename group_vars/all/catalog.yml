@@ -5,6 +5,8 @@
 #   AlmaLinux 10: el10, el, rpm, all
 #   Debian 13: debian13, debian, deb, all       Ubuntu 26.04: ubuntu2604, ubuntu, deb, all
 #   Ubuntu 24.04: ubuntu2404, ubuntu, deb, all
+# Before them, for an NVIDIA GPU that needs the 580 branch: fedora_nvidia580, ubuntu_nvidia580
+# (nvidia_legacy_catalog_keys, tasks/resolve.yml).
 # 'rpm' holds the RPM names Fedora and EL share, 'deb' those Debian and Ubuntu share; 'all' only
 # names that exist on every distro (checked in debian:13 and ubuntu:26.04 on 2026-10-24/25, and in
 # ubuntu:24.04 on 2026-11-05: an 'ubuntu2404' value where 24.04 lacks the name).
@@ -174,16 +176,22 @@ alpi_catalog:
                  debian: [nvidia-driver, "nvidia-driver-libs:i386"],
                  # A pinned branch with open modules, bumped on purpose (PROPOSAL decision 4 of
                  # 2026-10-24); Canonical's signed modules provide nvidia-dkms-NNN-open, so nothing
-                 # is built (checked 2026-10-25: 615 is the newest branch, 610 transitional)
-                 ubuntu2604: [nvidia-driver-615-open, linux-modules-nvidia-615-open-generic, "libnvidia-gl-615:i386"],
-                 # The same branch on 24.04 (checked 2026-11-05: 590-615 open). The modules match
-                 # the GA kernel (6.8); an HWE install needs the -generic-hwe-24.04 build *(check)*
-                 ubuntu2404: [nvidia-driver-615-open, linux-modules-nvidia-615-open-generic, "libnvidia-gl-615:i386"]}
+                 # is built. Bump it when the branch turns transitional: 615's metapackages (620
+                 # since, checked 2026-12-31) made apt pull in DKMS on 24.04. The modules match the
+                 # GA kernel (24.04: 6.8); an HWE install needs the -generic-hwe-24.04 build *(check)*
+                 ubuntu: [nvidia-driver-620-open, linux-modules-nvidia-620-open-generic, "libnvidia-gl-620:i386"],
+                 # Maxwell, Pascal and Volta (nvidia_legacy_catalog_keys): 580, the last branch for
+                 # them, proprietary modules (Canonical's are signed too). Fedora's conflict with
+                 # akmod-nvidia's packages, hence the swap.
+                 ubuntu_nvidia580: [nvidia-driver-580, linux-modules-nvidia-580-generic, "libnvidia-gl-580:i386"],
+                 fedora_nvidia580: {native: [akmod-nvidia-580xx, xorg-x11-drv-nvidia-580xx, xorg-x11-drv-nvidia-580xx-cuda,
+                                             xorg-x11-drv-nvidia-580xx-libs, xorg-x11-drv-nvidia-580xx-libs.i686], swap: true}}
   # 32-bit libraries above: Steam's (i386 multiarch, apt_i386_ids)
   nvidia-build:  {fedora: [akmods, kmodtool, gcc, kernel-devel, kernel-headers], el: [], debian: [linux-headers-amd64, dkms],
                   ubuntu: []}   # EL and Ubuntu: prebuilt modules, nothing is built
   # Ubuntu: the Vulkan ICD is in libnvidia-gl-NNN, EL: in nvidia-driver-libs; the driver pulls both in
-  nvidia-vulkan: {fedora: [vulkan, xorg-x11-drv-nvidia-cuda-libs], el: [], debian: nvidia-vulkan-icd,
+  nvidia-vulkan: {fedora: [vulkan, xorg-x11-drv-nvidia-cuda-libs],
+                  fedora_nvidia580: {native: [vulkan, xorg-x11-drv-nvidia-580xx-cuda-libs], swap: true}, el: [], debian: nvidia-vulkan-icd,
                   ubuntu: []}
   nvidia-vaapi:  {rpm: libva-nvidia-driver, deb: nvidia-vaapi-driver}           # VA-API and NVENC/NVDEC (EL: EPEL)
   # "Run using dedicated graphics card" in Plasma's menus (roles/nvidia enables the service on EL);

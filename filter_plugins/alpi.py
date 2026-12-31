@@ -223,22 +223,35 @@ def alpi_features(merged, hardware, detected):
     return out
 
 
-# First Turing device id (TU102, 0x1e02): every earlier generation (Maxwell, Pascal, Volta) sits
-# below it, Turing and later above (TU116 0x21xx, TU117 0x1fxx, Ampere 0x2[2-5]xx…).
+# First device ids of two generations, checked on 2026-12-31 against the ids Ubuntu's drivers list:
+# 580 (the last branch for Maxwell, Pascal and Volta) starts at 0x1340 (GM108), 620-open at 0x1e02
+# (TU102). Kepler and older sit below the first, every Turing and later GPU above the second.
+NVIDIA_MAXWELL_FIRST_ID = 0x1340
 NVIDIA_TURING_FIRST_ID = 0x1E00
 NVIDIA_DEVICE_RE = re.compile(r"\[10de:([0-9a-f]{4})\]", re.IGNORECASE)
 
 
-def alpi_nvidia_pre_turing(lspci):
-    """Whether every NVIDIA GPU in `lspci -nn` output predates Turing.
+def _nvidia_all_below(lspci, first_id):
+    """Whether `lspci -nn` output has NVIDIA device ids ("[10de:<device id>]"), all below first_id."""
+    ids = [int(m, 16) for m in NVIDIA_DEVICE_RE.findall(str(lspci or ""))]
+    return bool(ids) and all(i < first_id for i in ids)
 
-    lspci: the display lines of `lspci -nn` (env_setup's gpu_info); NVIDIA devices carry
-    "[10de:<device id>]". Open kernel modules drive only Turing and newer, so a distro whose
-    driver has only open modules (nvidia_open_modules_only) cannot drive such a GPU. False when no
+
+def alpi_nvidia_pre_turing(lspci):
+    """Whether every NVIDIA GPU in `lspci -nn` output (env_setup's gpu_info) predates Turing.
+
+    Open kernel modules, and every branch after 580, drive only Turing and newer. False when no
     NVIDIA device id is found, or when any NVIDIA GPU is Turing or newer (that one is driven).
     """
-    ids = [int(m, 16) for m in NVIDIA_DEVICE_RE.findall(str(lspci or ""))]
-    return bool(ids) and all(i < NVIDIA_TURING_FIRST_ID for i in ids)
+    return _nvidia_all_below(lspci, NVIDIA_TURING_FIRST_ID)
+
+
+def alpi_nvidia_pre_maxwell(lspci):
+    """Whether every NVIDIA GPU in `lspci -nn` output predates Maxwell (Kepler and older).
+
+    Not even the 580 branch drives those. False as in alpi_nvidia_pre_turing.
+    """
+    return _nvidia_all_below(lspci, NVIDIA_MAXWELL_FIRST_ID)
 
 
 def alpi_nvidia_foreign(installed, patterns, allowed=None):
@@ -1033,6 +1046,7 @@ class FilterModule(object):
             "alpi_canonical": alpi_canonical,
             "alpi_features": alpi_features,
             "alpi_nvidia_pre_turing": alpi_nvidia_pre_turing,
+            "alpi_nvidia_pre_maxwell": alpi_nvidia_pre_maxwell,
             "alpi_nvidia_foreign": alpi_nvidia_foreign,
             "alpi_repos": alpi_repos,
             "alpi_feature_ids": alpi_feature_ids,

@@ -69,3 +69,9 @@
         _files: "{{ _lines[(_lines.index('== files') + 1):_lines.index('== components')] }}"
         _archs: "{{ _lines[(_lines.index('== archs') + 1):_lines.index('== candidates')] }}"
         _candidates: "{{ _lines[(_lines.index('== candidates') + 1):] }}"
+
+- name: Verify | NVIDIA branches (Ubuntu)
+  hosts: all
+  tasks:
+    - name: Verify | The 580 set, and no DKMS build
+      ansible.builtin.include_tasks: ../shared/verify_nvidia_legacy.yml

@@ -1,7 +1,7 @@
 # Hardware checklist: NVIDIA and Steam on noir, Debian 13 and Ubuntu 26.04 (#15)
 
 What VMs cannot cover: the NVIDIA driver on a real hybrid GPU (Debian's 550 built and signed by
-DKMS, Ubuntu's 615 with Canonical's signed modules) and Steam started from the menu landing on the
+DKMS, Ubuntu's 620 with Canonical's signed modules) and Steam started from the menu landing on the
 NVIDIA GPU through ALPI's launcher copy (`PrefersNonDefaultGPU`, switcheroo-control). Also MOK
 enrollment on real firmware. Both distros are installed on an **external drive** and booted from
 it; noir's Fedora on the internal disk must come out untouched, MOK list included.
@@ -9,7 +9,7 @@ it; noir's Fedora on the internal disk must come out untouched, MOK list include
 | Install | Desktop | Covers |
 |---|---|---|
 | Debian 13 | **GNOME** | DKMS key + NVIDIA 550, `PrefersNonDefaultGPU` read by GNOME Shell |
-| Kubuntu 26.04 | **KDE** | shim-signed key, Canonical's NVIDIA 615-open, `X-KDE-RunOnDiscreteGpu` read by Plasma |
+| Kubuntu 26.04 | **KDE** | shim-signed key, Canonical's NVIDIA 620-open, `X-KDE-RunOnDiscreteGpu` read by Plasma |
 
 Tick each step and note any failure under it. Send results as screenshots (`~/Pictures/Screenshots`)
 or phone photos for firmware screens; each step says what to capture.
@@ -103,8 +103,8 @@ switcherooctl list
 
 - [ ] Debian: driver 550, signer `DKMS module signing key`; `options nvidia-current …`. If
       `nvidia-smi` is missing, `sudo apt install nvidia-smi` and note it (the catalog may need it). 📸
-- [ ] Kubuntu: driver 615, signer Canonical's; `options nvidia …`;
-      `dpkg -l | grep linux-modules-nvidia-615-open` installed, no `nvidia-dkms` build. 📸
+- [ ] Kubuntu: driver 620, signer Canonical's; `options nvidia …`;
+      `dpkg -l | grep linux-modules-nvidia-620-open` installed, no `nvidia-dkms` build. 📸
 - [ ] `switcherooctl list` shows two GPUs, the NVIDIA one not `Default: yes`. 📸
 - [ ] `cat /sys/module/nvidia*/parameters/DynamicPowerManagement` (whichever module loaded) → 2.
 

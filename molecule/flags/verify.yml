@@ -15,7 +15,10 @@
           - alpi_feature.intel is false
           - alpi_feature.amd is false
           - nvidia_smi_check_raw is not skipped
-          - "'akmod-nvidia' in alpi_pkgs.native"
+          - alpi_nvidia_legacy | bool
+          - "'akmod-nvidia-580xx' in alpi_pkgs.native and 'akmod-nvidia-580xx' in alpi_pkgs.swap"
+          - "'xorg-x11-drv-nvidia-580xx-cuda-libs' in alpi_pkgs.native"
+          - "'akmod-nvidia' not in alpi_pkgs.native and 'xorg-x11-drv-nvidia-cuda-libs' not in alpi_pkgs.native"
           - "'asusctl' not in alpi_pkgs.native"
         fail_msg: >-
           is_nvidia={{ is_nvidia | string }} ({{ is_nvidia | type_debug }}),
@@ -30,6 +33,7 @@
         that:
           - is_nvidia_pre_turing is string
           - alpi_nvidia_unsupported | bool
+          - not (alpi_nvidia_legacy | bool)
           - alpi_feature.nvidia is false
           - "'nvidia-driver' not in alpi_ids_selected"
           - "'nvidia-driver' not in alpi_pkgs.native and 'almalinux-nvidia' not in alpi_pkgs.repos"
@@ -38,3 +42,16 @@
           native={{ alpi_pkgs.native }}, repos={{ alpi_pkgs.repos }}
         quiet: true
       when: inventory_hostname == 'alpi-flags-el10'
+
+    - name: Verify | A pre-Maxwell GPU turns NVIDIA off on Fedora too
+      ansible.builtin.assert:
+        that:
+          - alpi_nvidia_unsupported | bool
+          - not (alpi_nvidia_legacy | bool)
+          - alpi_feature.nvidia is false
+          - alpi_pkgs.native | select('search', 'nvidia') | list == []
+        fail_msg: >-
+          pre_maxwell={{ is_nvidia_pre_maxwell | string }}, features={{ alpi_feature }},
+          native={{ alpi_pkgs.native }}
+        quiet: true
+      when: inventory_hostname == 'alpi-flags-kepler'

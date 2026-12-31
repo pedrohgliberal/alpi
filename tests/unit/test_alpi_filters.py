@@ -234,6 +234,28 @@ class TestFeatures:
         assert alpi.alpi_nvidia_pre_turing("01:00.0 VGA compatible controller: NVIDIA Corporation GP106") is False
         assert alpi.alpi_nvidia_pre_turing(None) is False
 
+    GTX760 = "01:00.0 VGA compatible controller [0300]: NVIDIA Corporation GK104 [GeForce GTX 760] [10de:1187] (rev a1)"
+    GTX750TI = "01:00.0 VGA compatible controller [0300]: NVIDIA Corporation GM107 [GeForce GTX 750 Ti] [10de:1380] (rev a2)"
+    GM108 = "01:00.0 3D controller [0302]: NVIDIA Corporation GM108M [GeForce 830M] [10de:1340] (rev a2)"
+
+    @pytest.mark.parametrize("lines, expected", [
+        ([GTX760], True),
+        ([INTEL, GTX760], True),
+        ([GM108], False),             # the first Maxwell id
+        ([GTX750TI], False),
+        ([GTX1060], False),
+        ([MX450], False),
+        ([GTX760, GTX1060], False),   # one GPU the 580 branch drives is enough
+        ([INTEL], False),
+        ([], False),
+    ])
+    def test_nvidia_pre_maxwell(self, lines, expected):
+        assert alpi.alpi_nvidia_pre_maxwell("\n".join(lines)) is expected
+
+    def test_kepler_is_pre_turing_too(self):
+        assert alpi.alpi_nvidia_pre_turing(self.GTX760) is True
+        assert alpi.alpi_nvidia_pre_maxwell(None) is False
+
     # group_vars/os_AlmaLinux_10's patterns: RPM Fusion's, NVIDIA's CUDA repository's DKMS builds
     FOREIGN = ["akmod-nvidia*", "xorg-x11-drv-nvidia*", "kmod-nvidia-latest-dkms",
                "kmod-nvidia-open-dkms", "nvidia-kmod*"]
@@ -254,7 +276,7 @@ class TestFeatures:
 
     def test_filters_are_registered(self):
         assert set(alpi.FilterModule().filters()) == {
-            "alpi_mcp_plan", "alpi_mcp_result", "alpi_mcp_servers", "alpi_resolve", "alpi_warning", "alpi_support", "alpi_apt_components", "alpi_apt_simulation", "alpi_canonical", "alpi_features", "alpi_nvidia_pre_turing", "alpi_nvidia_foreign", "alpi_repos", "alpi_feature_ids",
+            "alpi_mcp_plan", "alpi_mcp_result", "alpi_mcp_servers", "alpi_resolve", "alpi_warning", "alpi_support", "alpi_apt_components", "alpi_apt_simulation", "alpi_canonical", "alpi_features", "alpi_nvidia_pre_turing", "alpi_nvidia_pre_maxwell", "alpi_nvidia_foreign", "alpi_repos", "alpi_feature_ids",
             "alpi_flatpak_overrides", "alpi_cedilla_xwayland", "alpi_zram_plan", "alpi_xwayland_entries", "alpi_steam_launcher", "alpi_luks_aliases", "alpi_invalid_luks", "alpi_zsh_aliases", "alpi_java_alternatives", "alpi_retired_aliases", "alpi_pipx_name", "alpi_pipx_plan",
             "alpi_appimage_release", "alpi_github_release", "alpi_upstream_missing", "alpi_upstream_package_current",
             "alpi_release_headers", "alpi_dns_connections", "alpi_dns_invalid", "alpi_dns_plan",

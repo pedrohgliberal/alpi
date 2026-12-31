@@ -10,6 +10,8 @@ kmod_signer: akmods
 # roles/nvidia: the driver's options file (AFPI's name, so its file is rewritten; RPM Fusion's
 # driver ships its modprobe settings under other names)
 nvidia_modprobe_conf: /etc/modprobe.d/nvidia.conf
+# RPM Fusion's akmod-nvidia (620 on 2026-12-31) needs Turing; its 580xx packages drive older GPUs
+nvidia_legacy_catalog_keys: [fedora_nvidia580]
 
 # DNF plugins (config-manager, copr, needs-restarting), installed first by roles/repos
 alpi_dnf_plugins: [dnf-plugins-core, dnf5-plugins]

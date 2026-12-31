@@ -36,22 +36,38 @@
   vars:
     _unknown: "{{ alpi_features_merged.keys() | difference(features_default.keys()) }}"
 
-# An NVIDIA GPU older than Turing counts as not detected where the driver has only open modules
-# (nvidia_open_modules_only), which cannot drive it: the feature stays off and nouveau stays.
+# An NVIDIA GPU the distro's driver cannot drive counts as not detected: the feature stays off and
+# nouveau stays. That is one older than Maxwell, or older than Turing where the driver has only open
+# modules (nvidia_open_modules_only). Maxwell, Pascal and Volta take the 580 branch where the distro
+# has it beside a newer driver: nvidia_legacy_catalog_keys go before the distro's catalog keys.
 - name: Resolve | Set feature flags
   ansible.builtin.set_fact:
     alpi_feature: "{{ alpi_features_merged | alpi_features(alpi_hardware_features, {'nvidia': is_nvidia | bool and not (_nvidia_unsupported | bool), 'asus': is_asus | bool, 'intel': is_intel | bool, 'amd': is_amd | bool}) }}"
     alpi_nvidia_unsupported: "{{ _nvidia_unsupported }}"
+    alpi_nvidia_legacy: "{{ _nvidia_legacy }}"
+    alpi_catalog_keys_used: "{{ (nvidia_legacy_catalog_keys if _nvidia_legacy | bool else []) + alpi_catalog_keys }}"
   vars:
-    _nvidia_unsupported: "{{ is_nvidia | bool and is_nvidia_pre_turing | default(false) | bool and nvidia_open_modules_only | bool }}"
+    _pre_turing: "{{ is_nvidia | bool and is_nvidia_pre_turing | default(false) | bool }}"
+    _pre_maxwell: "{{ is_nvidia | bool and is_nvidia_pre_maxwell | default(false) | bool }}"
+    _nvidia_unsupported: "{{ _pre_maxwell | bool or (_pre_turing | bool and nvidia_open_modules_only | bool) }}"
+    _nvidia_legacy: "{{ _pre_turing | bool and not (_nvidia_unsupported | bool) and nvidia_legacy_catalog_keys | length > 0 }}"
 
 - name: Resolve | Report an NVIDIA GPU the driver cannot drive
   ansible.builtin.debug:
     msg: >-
-      NVIDIA GPU older than Turing ({{ gpu_info | default('') | regex_findall('\\[10de:[0-9a-f]{4}\\]') | join(', ') or 'pinned' }}):
-      {{ ansible_facts['distribution'] }}'s NVIDIA driver has only open kernel modules, which drive
-      Turing (GTX 16xx, RTX 20xx, MX450) and newer. The nvidia feature is off; nouveau stays.
+      NVIDIA GPU ({{ gpu_info | default('') | regex_findall('\\[10de:[0-9a-f]{4}\\]') | join(', ') or 'pinned' }})
+      not supported by {{ ansible_facts['distribution'] }}'s driver, which needs
+      {{ 'Turing (GTX 16xx, RTX 20xx, MX450)' if nvidia_open_modules_only | bool
+         else 'Maxwell (GTX 750, GTX 9xx)' }} or newer.
+      The nvidia feature is off; nouveau stays.
   when: alpi_nvidia_unsupported | bool
+
+- name: Resolve | Report the NVIDIA 580 branch
+  ansible.builtin.debug:
+    msg: >-
+      NVIDIA GPU older than Turing ({{ gpu_info | default('') | regex_findall('\\[10de:[0-9a-f]{4}\\]') | join(', ') or 'pinned' }}):
+      the 580 driver is selected, the last branch that drives it.
+  when: alpi_nvidia_legacy | bool and alpi_feature.nvidia | bool
 
 - name: Resolve | Merge zsh aliases
   ansible.builtin.set_fact:
@@ -86,9 +102,9 @@
 
 - name: Resolve | Look up the catalog
   ansible.builtin.set_fact:
-    alpi_pkgs: "{{ alpi_ids_base | alpi_resolve(alpi_catalog, alpi_catalog_keys, alpi_catalog_aliases) }}"
-    alpi_pkgs_extra: "{{ alpi_ids_extra | reject('in', alpi_ids_base) | list | alpi_resolve(alpi_catalog, alpi_catalog_keys, alpi_catalog_aliases) }}"
-    alpi_pkgs_absent: "{{ alpi_ids_absent | alpi_resolve(alpi_catalog, alpi_catalog_keys, alpi_catalog_aliases) }}"
+    alpi_pkgs: "{{ alpi_ids_base | alpi_resolve(alpi_catalog, alpi_catalog_keys_used, alpi_catalog_aliases) }}"
+    alpi_pkgs_extra: "{{ alpi_ids_extra | reject('in', alpi_ids_base) | list | alpi_resolve(alpi_catalog, alpi_catalog_keys_used, alpi_catalog_aliases) }}"
+    alpi_pkgs_absent: "{{ alpi_ids_absent | alpi_resolve(alpi_catalog, alpi_catalog_keys_used, alpi_catalog_aliases) }}"
 
 - name: Resolve | Check package ids
   ansible.builtin.assert:
@@ -104,7 +120,7 @@
     _conflict: "{{ (alpi_ids_base + alpi_ids_extra) | intersect(alpi_ids_absent) }}"
     _messages:
       - "{{ ('Unknown package ids (not in group_vars/all/catalog.yml; use pkg:<name> or flatpak:<app id> for names outside the catalog): ' ~ _unknown | join(', ') ~ '.') if _unknown else '' }}"
-      - "{{ ('Catalog bug, no entry for this distro (keys ' ~ alpi_catalog_keys | join(', ') ~ '): ' ~ _missing | join(', ') ~ '.') if _missing else '' }}"
+      - "{{ ('Catalog bug, no entry for this distro (keys ' ~ alpi_catalog_keys_used | join(', ') ~ '): ' ~ _missing | join(', ') ~ '.') if _missing else '' }}"
       - "{{ ('Both installed and in packages_absent: ' ~ _conflict | join(', ') ~ '.') if _conflict else '' }}"
 
 # Catalog values {upstream: <id>} name a source in upstream_sources (group_vars/all/upstream.yml)

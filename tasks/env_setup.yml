@@ -56,6 +56,7 @@
   set_fact:
     is_nvidia: false
     is_nvidia_pre_turing: false
+    is_nvidia_pre_maxwell: false
     is_intel_panel: false
     is_intel: false
     is_amd: false
@@ -98,10 +99,11 @@
     is_nvidia: "{{ gpu_info_raw.stdout is defined and gpu_info_raw.stdout is search('NVIDIA', ignorecase=True) }}"
     is_intel: "{{ gpu_info_raw.stdout is defined and gpu_info_raw.stdout is search('Intel', ignorecase=True) }}"
     is_amd: "{{ gpu_info_raw.stdout is defined and gpu_info_raw.stdout is regex('\\b(amd|ati|Advanced Micro Devices)\\b', ignorecase=True) }}"
-    # Every NVIDIA GPU older than Turing: open kernel modules cannot drive it, so the nvidia
-    # feature stays off where the distro's driver has only those (nvidia_open_modules_only,
-    # tasks/resolve.yml). Pinned in Molecule with the is_* flags.
+    # Every NVIDIA GPU older than Turing: open kernel modules and the branches after 580 cannot
+    # drive it. Older than Maxwell: not even 580 can. tasks/resolve.yml picks the driver or turns
+    # the nvidia feature off. Pinned in Molecule with the is_* flags.
     is_nvidia_pre_turing: "{{ gpu_info_raw.stdout | default('') | alpi_nvidia_pre_turing }}"
+    is_nvidia_pre_maxwell: "{{ gpu_info_raw.stdout | default('') | alpi_nvidia_pre_maxwell }}"
   tags: [always, hardware]
 
 # A hybrid laptop: an Intel iGPU (i915 or xe) with the built-in panel (an eDP connector) on its

@@ -8,6 +8,8 @@ packages_os: [multimedia]
 
 # roles/nvidia: Canonical's modules keep upstream's name
 nvidia_module: nvidia
+# The open branch in the catalog needs Turing; the proprietary 580 drives older GPUs
+nvidia_legacy_catalog_keys: [ubuntu_nvidia580]
 
 # MOK enrollment password (see group_vars/all/secureboot.yml)
 mok_password: "ubuntu-alpi"

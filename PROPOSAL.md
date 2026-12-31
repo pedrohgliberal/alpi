@@ -748,3 +748,19 @@ GitHub issue #34, tried with `mcp-for-blender` 2.7.1, Flathub's Blender 5.3 and 
 5. **The user turns the add-on on.** Doing it for them means writing Blender's preferences, which would
    take away its offer to import the settings of an older version.
 6. **ALPI removes the add-on with the feature off** if ALPI put it there: it listens whenever Blender is open.
+
+## Decisions (2026-12-31), NVIDIA GPUs older than Turing
+
+GitHub issue #25, checked in containers against the device ids each driver package lists; no driver was
+run on such a GPU *(check)*. This replaces what decision 4 of 2026-11-16 says about Fedora and Ubuntu.
+
+1. **580 for Maxwell, Pascal and Volta on Fedora and Ubuntu.** It is the last branch that lists them.
+   RPM Fusion's `akmod-nvidia` is at 620, which needs Turing, so Fedora was affected too: it takes the
+   `580xx` packages. Ubuntu takes `nvidia-driver-580` with Canonical's signed modules. Debian 13's 550
+   still drives them; AlmaLinux 10 has only open modules and keeps skipping them.
+2. **Kepler and older are skipped everywhere,** with a message. Neither 580 nor Debian's 550 lists the
+   GTX 760. The 470 branch would drive it, but was not considered further.
+3. **Ubuntu's pin goes from 615 to 620.** 615 became a transitional package that installs 620, so it
+   pinned nothing, and on 24.04 it made apt add `dkms` and `nvidia-dkms-620-open`. The scenarios now fail
+   if DKMS comes in.
+4. **With GPUs of two generations, the newest decides,** as before.

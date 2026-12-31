@@ -6,8 +6,12 @@
 # Hardware features take 'auto' (on when detected) or false (veto); they are never forced on.
 alpi_hardware_features: [nvidia, asus, intel, amd]
 # The distro's NVIDIA driver has only open kernel modules (Turing and newer): an older NVIDIA GPU
-# turns the nvidia feature off with a message (tasks/resolve.yml). True on AlmaLinux 10.
+# turns the nvidia feature off with a message (tasks/resolve.yml). True on AlmaLinux 10. Kepler and
+# older turn it off on every distro.
 nvidia_open_modules_only: false
+# Catalog keys tried first for a Maxwell, Pascal or Volta GPU, where the distro's current driver
+# dropped them and it also has the 580 branch (Fedora, Ubuntu). Empty: the usual driver (Debian's 550).
+nvidia_legacy_catalog_keys: []
 
 features_default:
   nvidia: auto

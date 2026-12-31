@@ -64,7 +64,7 @@ platforms:
     volumes: ["${MOLECULE_SCENARIO_DIRECTORY}/firmware:/sys/firmware:ro", "alpi-dnf-sb-ubuntu2404:/var/cache/apt"]
 provisioner:
   options:
-    extra-vars: '{"is_nvidia": true, "is_nvidia_pre_turing": false, "is_intel_panel": true, "is_asus": false, "is_intel": false, "is_amd": false}'
+    extra-vars: '{"is_nvidia": true, "is_nvidia_pre_turing": false, "is_nvidia_pre_maxwell": false, "is_intel_panel": true, "is_asus": false, "is_intel": false, "is_amd": false}'
     # switcheroo-control's service needs systemd ('services' runs it)
     skip-tags: molecule-notest,notest,switcheroo
   playbooks:

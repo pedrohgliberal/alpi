@@ -5,6 +5,9 @@
     - name: Verify | Resolution matches the reviewed golden sets
       ansible.builtin.include_tasks: ../shared/verify_resolution.yml
 
+    - name: Verify | The NVIDIA 580 branch (Fedora)
+      ansible.builtin.include_tasks: ../shared/verify_nvidia_legacy.yml
+
 - name: Verify | EPEL for this AlmaLinux release, not CentOS Stream's
   hosts: alpi-catalog-el10
   gather_facts: false

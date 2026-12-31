@@ -96,8 +96,8 @@ ansible-playbook site.yml -K 2>&1 | tee run1.log
       (built and signed by DKMS; it does not load without the GPU); `cat
       /etc/modprobe.d/alpi-nvidia.conf` → `options nvidia-current …`; `ls -l
       /etc/modprobe.d/nvidia.conf` → Debian's own, untouched. 📸
-- [ ] Ubuntu, NVIDIA: `dpkg -l | grep -E 'linux-modules-nvidia-615-open|nvidia-dkms'` →
-      Canonical's modules, no `nvidia-dkms-615-open` package; `modinfo -F signer nvidia` →
+- [ ] Ubuntu, NVIDIA: `dpkg -l | grep -E 'linux-modules-nvidia-620-open|nvidia-dkms'` →
+      Canonical's modules, no `nvidia-dkms-620-open` package; `modinfo -F signer nvidia` →
       Canonical's key; `cat /etc/modprobe.d/alpi-nvidia.conf` → `options nvidia …`. 📸
 - [ ] On a real NVIDIA laptop later: ALPI's options reached the module: `ls /sys/module | grep
       nvidia` (Debian may name it after its renamed file), then that module's

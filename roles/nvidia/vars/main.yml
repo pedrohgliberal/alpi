@@ -2,3 +2,5 @@
 # The driver was selected: nvidia feature on, available on this distro, not skipped (by catalog
 # id: the native names differ per distro).
 nvidia_driver_selected: "{{ 'nvidia-driver' in alpi_ids_selected }}"
+# What akmods calls the module's package (Fedora): RPM Fusion's 580 branch has its own
+nvidia_akmod: "{{ 'nvidia-580xx' if alpi_nvidia_legacy | default(false) | bool else 'nvidia' }}"
