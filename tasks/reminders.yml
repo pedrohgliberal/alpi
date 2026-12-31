@@ -79,6 +79,21 @@
     - alpi_feature.mcp_chrome_devtools and 'npx' in alpi_ids_selected
     - "'google-chrome' not in alpi_ids_selected and user_name != 'root'"
 
+- name: Blender | Remind what its MCP server needs
+  ansible.builtin.debug:
+    msg: "The Blender MCP server needs {{ _missing | join(' and ') }}, not selected (./pick.py)."
+  vars:
+    _missing: "{{ mcp_servers.blender.needs | difference(alpi_ids_selected) }}"
+  when: alpi_feature.mcp_blender and _missing | length > 0 and user_name != 'root'
+
+# roles/mcp installed the add-on where there was none; Blender leaves it off, and only its preferences
+# (a binary file) say so. 'upstream': full-update does it for a new Blender version, and hides a debug
+- name: Blender | Remind to turn the MCP add-on on
+  ansible.builtin.debug:
+    msg: "{{ 'Turn the Blender MCP add-on on, once: Blender > Edit > Preferences > Add-ons > MCP for Blender. The agents reach Blender only while it is open.' | alpi_warning }}"
+  when: alpi_blender_addon_new | default(false)
+  tags: [upstream]
+
 # roles/dns sets the servers only on the connections listed for it (the picker's choice)
 - name: DNS | Remind about the other connections
   ansible.builtin.debug:

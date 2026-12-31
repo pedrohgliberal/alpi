@@ -50,7 +50,7 @@
     - { role: pipx, tags: [pipx] }
     # After zsh: the Antigravity CLI's shell setup edits the user's .zshrc
     - { role: ai_tools, tags: [ai_tools] }
-    # MCP servers in those agents; zotero-cli comes from pipx
+    # MCP servers in those agents; zotero-cli comes from pipx. Blender's add-on is tagged 'upstream' too
     - { role: mcp, tags: [mcp] }
     # The full-update command
     - { role: full_update, tags: [full_update] }

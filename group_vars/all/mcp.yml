@@ -1,7 +1,7 @@
 ---
 # MCP servers for the AI agents (roles/mcp, issue #13), each an optional feature: set up for the user in
 # every agent ALPI installs. A server has a 'url' (HTTP) or a 'command' (started by the agent);
-# 'needs': the catalog id it runs on, without which it is left out (npx: Ubuntu 24.04's Node.js 18 is
+# 'needs': the catalog id (or ids) it runs on, without which it is left out (npx: Ubuntu 24.04's Node.js 18 is
 # too old for chrome-devtools-mcp, which wants 20.19 or newer).
 # ALPI records what it adds (mcp_record) and changes or removes only that: a server of the same name
 # that differs is the user's own. No key goes through ALPI: Context7 works without one (at lower limits),
@@ -20,6 +20,21 @@ mcp_servers:
     feature: mcp_zotero
     needs: zotero-cli
     command: ["{{ user_home }}/.local/bin/zotero-cli", mcp, serve]
+  # Blender's Python, run by the agent. Safe mode (the server's own) refuses scripts that import os, open files,
+  # start programs…: Flathub's Blender can reach the whole home. It checks what comes through the server, not
+  # what other local programs send to the add-on. No telemetry (the server may still ask once, in agents that
+  # can show its question; it sends nothing whatever the answer). Through env, which every agent takes, unlike a server's variables, each in its own format
+  blender:
+    feature: mcp_blender
+    needs: [blender, uv]
+    command: [env, BLENDER_MCP_SAFE_MODE=1, DISABLE_TELEMETRY=1, uvx, "{{ mcp_blender_package }}"]
+
+# Its add-on, inside Blender (roles/mcp/tasks/blender.yml; checked 2026-12-30 with 2.7.1 and Blender 5.3)
+mcp_blender_package: mcp-for-blender@latest
+mcp_blender_flatpak: org.blender.Blender
+mcp_blender_config: "{{ user_home }}/.var/app/{{ mcp_blender_flatpak }}/config/blender"
+mcp_blender_addon: blender_mcp.py
+mcp_blender_record: "{{ user_home }}/.local/state/alpi/mcp-blender-addon"
 
 # The agents: their feature and the files, in the home, where their servers are (checked 2026-12-30 with
 # Claude Code 2.1.358, Antigravity CLI 1.6.6, Codex 0.180.0 and OpenCode 2.7.0). Each is set up with its own

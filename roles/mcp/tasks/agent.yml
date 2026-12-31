@@ -49,9 +49,7 @@
     argv: "{{ ['timeout', '60'] + item }}"
     chdir: "{{ user_home }}"
     stdin: ""
-  environment:
-    HOME: "{{ user_home }}"
-    PATH: "{{ user_home }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
+  environment: "{{ mcp_environment }}"
   become_user: "{{ user_name }}"
   loop: "{{ _mcp_plan.commands }}"
   loop_control:

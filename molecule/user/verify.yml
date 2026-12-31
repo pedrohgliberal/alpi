@@ -641,14 +641,15 @@
     _url: https://mcp.context7.com/mcp
     _chrome: [npx, -y, chrome-devtools-mcp@latest, --no-usage-statistics]
     _zotero: [/home/alpi/.local/bin/zotero-cli, mcp, serve]
+    _blender: [env, BLENDER_MCP_SAFE_MODE=1, DISABLE_TELEMETRY=1, uvx, mcp-for-blender@latest]
     _mcp_expected:
       alpi-user-gnome:
-        claude: {context7: [mine], chrome-devtools: "{{ _chrome }}", zotero: "{{ _zotero }}"}
-        agy: {context7: ["{{ _url }}"], chrome-devtools: "{{ _chrome }}", zotero: "{{ _zotero }}", mine: [x]}
-        codex: {context7: ["{{ _url }}"], chrome-devtools: "{{ _chrome }}", zotero: "{{ _zotero }}"}
-        opencode: {context7: ["{{ _url }}"], chrome-devtools: "{{ _chrome }}", zotero: [my-zotero]}
+        claude: {context7: [mine], chrome-devtools: "{{ _chrome }}", zotero: "{{ _zotero }}", blender: "{{ _blender }}"}
+        agy: {context7: ["{{ _url }}"], chrome-devtools: "{{ _chrome }}", zotero: "{{ _zotero }}", mine: [x], blender: "{{ _blender }}"}
+        codex: {context7: ["{{ _url }}"], chrome-devtools: "{{ _chrome }}", zotero: "{{ _zotero }}", blender: "{{ _blender }}"}
+        opencode: {context7: ["{{ _url }}"], chrome-devtools: "{{ _chrome }}", zotero: [my-zotero], blender: "{{ _blender }}"}
       alpi-user-ubuntu2404:
-        claude: &no_chrome {context7: ["{{ _url }}"], zotero: "{{ _zotero }}"}
+        claude: &no_chrome {context7: ["{{ _url }}"], zotero: "{{ _zotero }}", blender: "{{ _blender }}"}
         agy: *no_chrome
         codex: *no_chrome
         opencode: *no_chrome
@@ -664,8 +665,8 @@
         opencode: {}
     # ALPI's: what it added and may remove
     _mcp_ours:
-      alpi-user-gnome: {agy: [chrome-devtools, context7, zotero], claude: [chrome-devtools, zotero], codex: [chrome-devtools, context7, zotero], opencode: [chrome-devtools, context7]}
-      alpi-user-ubuntu2404: {agy: [context7, zotero], claude: [context7, zotero], codex: [context7, zotero], opencode: [context7, zotero]}
+      alpi-user-gnome: {agy: [blender, chrome-devtools, context7, zotero], claude: [blender, chrome-devtools, zotero], codex: [blender, chrome-devtools, context7, zotero], opencode: [blender, chrome-devtools, context7]}
+      alpi-user-ubuntu2404: {agy: [blender, context7, zotero], claude: [blender, context7, zotero], codex: [blender, context7, zotero], opencode: [blender, context7, zotero]}
       alpi-user-debian13: {agy: [chrome-devtools, context7], claude: [chrome-devtools, context7], codex: [chrome-devtools, context7], opencode: [chrome-devtools, context7]}
       alpi-user-kde: {agy: []}
   tasks:
@@ -741,3 +742,44 @@
       vars:
         _mcp: "{{ _mcp_out.stdout | from_json }}"
       when: inventory_hostname not in _mcp_expected
+
+- name: Verify | roles/mcp, Blender's add-on
+  hosts: all
+  gather_facts: false
+  vars:
+    _addon_dir: .var/app/org.blender.Blender/config/blender
+    # new: installed by ALPI, or an update of the user's own; old: left alone
+    _addon_expected:
+      alpi-user-gnome: {5.3/scripts/addons/blender_mcp.py: new}
+      alpi-user-ubuntu2404: {5.3/scripts/addons/blender_mcp.py: new}
+      alpi-user-debian13: {5.3/scripts/addons/mine.py: old}
+      alpi-user-kde: {5.3/scripts/addons/blender_mcp.py: old}
+    _addon_new: {alpi-user-gnome: 'True', alpi-user-ubuntu2404: 'False'}
+  tasks:
+    - name: Verify | Read the add-ons, the record and the reminder's fact
+      ansible.builtin.shell:
+        cmd: |
+          python3 - <<'PY'
+          import json, pathlib
+          home = pathlib.Path("/home/alpi")
+          base = home / "{{ _addon_dir }}"
+          files = [p for p in base.rglob("*") if p.is_file()]
+          print(json.dumps({"files": {str(p.relative_to(base)): p.read_text().strip() for p in files},
+                            "owners": sorted({p.owner() for p in base.rglob("*")}),
+                            "record": (home / ".local/state/alpi/mcp-blender-addon").exists(),
+                            "new": pathlib.Path("/root/alpi-blender-addon-new").read_text().strip()}))
+          PY
+      register: _addon_out
+      changed_when: false
+
+    - name: Verify | ALPI's installed or removed, the user's own updated or kept
+      ansible.builtin.assert:
+        that:
+          - _addon.files == _addon_expected[inventory_hostname] | default({})
+          - _addon.owners in [[], ['alpi']]
+          - _addon.record == (inventory_hostname == 'alpi-user-gnome')
+          - _addon.new == _addon_new[inventory_hostname] | default('unset')
+        fail_msg: "{{ _addon | to_json }}"
+        quiet: true
+      vars:
+        _addon: "{{ _addon_out.stdout | from_json }}"

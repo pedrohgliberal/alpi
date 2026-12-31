@@ -282,8 +282,8 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   `group_vars/all/ai_tools.yml`; the picker's labels come from
   `picker_descriptions` (`group_vars/all/picker.yml`). `tasks/check.yml` (run by `catalog`) checks the upstream URLs without
   downloading. The alias is `antigravity-ide` because `agy install` deletes `alias antigravity=`.
-- `roles/mcp` (after `ai_tools`; features `mcp_context7`, `mcp_chrome_devtools`, `mcp_zotero`, off;
-  issue #13, PROPOSAL "Decisions (2026-12-30), MCP servers"): `mcp_servers` in every agent of
+- `roles/mcp` (after `ai_tools`; features `mcp_context7`, `mcp_chrome_devtools`, `mcp_zotero`,
+  `mcp_blender`, off; issues #13 and #34, PROPOSAL "Decisions (2026-12-30), MCP servers"): `mcp_servers` in every agent of
   `mcp_agents` whose feature is on (`group_vars/all/mcp.yml`), for the user, skipped for root.
   `alpi_mcp_plan` reads the agent's own files (JSON, OpenCode's JSONC in both its formats, Codex's
   TOML) and gives the commands or the text to write; the files are read again and
@@ -293,8 +293,14 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   OpenCode has no `mcp remove`: its file is rewritten, or the name reported when it has comments.
   The files hold keys: `no_log` on every task that carries their content. What a server runs on is a
   feature package (`npx`, unavailable on Ubuntu 24.04: Node.js 18; `zotero-cli`, pipx), and the role
-  gates on that id (`needs`). Reminders: `zotero-cli init` (`alpi_zotero_config_needed`), Google
-  Chrome not selected.
+  gates on that id (`needs`, one or a list). Reminders: `zotero-cli init` (`alpi_zotero_config_needed`), Google
+  Chrome not selected, Blender or uv not selected. Blender and uv are not feature packages: the picker hides
+  those. A server's variables go in its command, through `env`: every agent takes that.
+  `tasks/blender.yml` (tagged `upstream` too, for `full-update`): `mcp-for-blender`'s own `install-addon`,
+  given the folder of the installed version (`files/blender/<version>` in the Flatpak: Blender makes the
+  user's folder only when first opened with a window). An add-on that ALPI put there is recorded
+  (`mcp_blender_record`) and removed from every version with the feature off; the user's own is only
+  updated. `alpi_blender_addon_new`: the reminder to turn it on in Blender's preferences.
 - `roles/full_update` (after `ai_tools`; feature `full_update`, on; issue #9, PROPOSAL "Decisions
   (2026-12-29)"): `/usr/local/bin/full-update`, a bash script for every user and shell, from
   `templates/full-update.j2` (never `${#`: Jinja's comment), removed when the feature is off (only
@@ -609,7 +615,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     launcher into ALPI's copy of steam-installer's (a stand-in) with the GPU keys; `tasks/reminders.yml`: gh logged in on GNOME, reminded on KDE,
     skipped on EL, the fact recorded in `/root/alpi-gh-login-needed` for verify; the OpenLogi
     agent's link on GNOME only, `/root/alpi-openlogi-agent-needed`). `roles/mcp` through `files/ai/mcp.py`, a stand-in for the agents' `mcp` commands (servers of the user's own, an
-    earlier run's record, everything off). `roles/full_update` run as alpi from bash and zsh with stand-in managers in `/opt/alpi-stubs`; off on
+    earlier run's record, everything off), and Blender's add-on through a stand-in `flatpak` and `uvx`. `roles/full_update` run as alpi from bash and zsh with stand-in managers in `/opt/alpi-stubs`; off on
     Ubuntu 26.04 (by the old alias's saved choice) and KDE. That recipe
     is the way to test any user-specific step (root and the user differ there).
   - `fedora44-personal` and `el10-work` have no systemd: they skip service roles by tag

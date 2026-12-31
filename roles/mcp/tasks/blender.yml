@@ -1,0 +1,109 @@
+---
+# The Blender MCP server's other half: an add-on in the user's folder of the Flathub Blender, one folder
+# per Blender version, that listens on localhost while Blender is open. Its own installer copies it, and
+# backs up a copy that differs. Also tagged 'upstream', so full-update brings the add-on's new versions
+# and follows Blender's (Blender copies add-ons to a new version only when asked to import the settings).
+
+- name: MCP | Look for the record of ALPI's Blender add-on
+  ansible.builtin.stat:
+    path: "{{ mcp_blender_record }}"
+    get_checksum: false
+  register: _blender_record
+
+- name: MCP | Blender's add-on
+  when: mcp_wanted.blender.on
+  block:
+    # Not 'flatpak run': the version is a directory of the installed app, and nothing has to start
+    - name: MCP | Find Blender
+      ansible.builtin.command:
+        argv: [flatpak, info, --show-location, "{{ mcp_blender_flatpak }}"]
+      environment: "{{ mcp_environment }}"
+      become_user: "{{ user_name }}"
+      register: _blender_location
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: MCP | Read Blender's version
+      ansible.builtin.find:
+        paths: "{{ _blender_location.stdout | trim }}/files/blender"
+        file_type: directory
+        use_regex: true
+        patterns: ['^[0-9]+\.[0-9]+$']
+      register: _blender_versions
+      when: _blender_location.rc == 0
+
+    - name: MCP | Report that Blender was not found
+      ansible.builtin.debug:
+        msg: "{{ 'Blender (Flathub) was not found, so its MCP add-on was not installed.' | alpi_warning }}"
+      when: _blender_versions.files | default([]) | length == 0 and not ansible_check_mode
+
+    - name: MCP | Install the add-on
+      when: _blender_versions.files | default([]) | length > 0
+      vars:
+        _addons: "{{ mcp_blender_config }}/{{ _blender_versions.files[0].path | basename }}/scripts/addons"
+      block:
+        - name: MCP | Look for the add-on
+          ansible.builtin.stat:
+            path: "{{ _addons }}/{{ mcp_blender_addon }}"
+            get_checksum: false
+          register: _blender_addon
+
+        # The folder is given: the installer only finds one that Blender has made, on its first start
+        - name: MCP | Install or update the add-on
+          ansible.builtin.shell:
+            cmd: |
+              before=$(sha256sum "$ADDON" 2>/dev/null)
+              timeout 180 uvx {{ mcp_blender_package | quote }} install-addon || exit
+              [ "$before" = "$(sha256sum "$ADDON" 2>/dev/null)" ] || echo alpi-changed
+            stdin: ""
+          environment: "{{ mcp_environment | combine({'BLENDERMCP_ADDONS_DIR': _addons, 'ADDON': _addons ~ '/' ~ mcp_blender_addon}) }}"
+          become_user: "{{ user_name }}"
+          register: _blender_install
+          changed_when: "'alpi-changed' in _blender_install.stdout"
+          failed_when: false
+
+        - name: MCP | Report that the add-on was not installed
+          ansible.builtin.debug:
+            msg: "{{ ('Blender MCP add-on not installed or updated: ' ~ (_blender_install.stderr_lines | default([]) + _blender_install.stdout_lines | default([])) | last | default('no answer')) | alpi_warning }}"
+          when: _blender_install.rc | default(0) != 0
+
+        # For tasks/reminders.yml: Blender leaves a new add-on off
+        - name: MCP | Set the add-on fact
+          ansible.builtin.set_fact:
+            alpi_blender_addon_new: "{{ _blender_install is changed and not _blender_addon.stat.exists }}"
+
+        - name: MCP | Directory for the add-on's record
+          ansible.builtin.file:
+            path: "{{ mcp_blender_record | dirname }}"
+            state: directory
+            mode: "0700"
+          become_user: "{{ user_name }}"
+          when: alpi_blender_addon_new
+
+        # Only when there was none: one that the user had installed is updated, never removed
+        - name: MCP | Record the add-on as ALPI's
+          ansible.builtin.copy:
+            content: "{{ mcp_blender_addon }}\n"
+            dest: "{{ mcp_blender_record }}"
+            mode: "0600"
+          become_user: "{{ user_name }}"
+          when: alpi_blender_addon_new
+
+# It would go on listening whenever Blender is open
+- name: MCP | Remove ALPI's Blender add-on (feature off)
+  when: not mcp_wanted.blender.on and _blender_record.stat.exists
+  block:
+    # Every version's: importing the settings copies it
+    - name: MCP | List the add-on's copies
+      ansible.builtin.find:
+        paths: "{{ mcp_blender_config }}"
+        patterns: ["{{ mcp_blender_addon }}"]
+        recurse: true
+      register: _blender_copies
+
+    - name: MCP | Remove the add-on and its record
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: "{{ _blender_copies.files | map(attribute='path') | select('search', '/scripts/addons/[^/]+$') | list + [mcp_blender_record] }}"

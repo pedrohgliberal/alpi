@@ -97,6 +97,14 @@
         dest: /root/alpi-zotero-config-needed
         mode: "0644"
 
+    - name: User | Record the Blender add-on fact
+      ansible.builtin.copy:
+        content: "{{ alpi_blender_addon_new | default('unset') }}\n"
+        dest: /root/alpi-blender-addon-new
+        mode: "0644"
+        # The first run's: the second one finds the add-on there
+        force: false
+
     - name: User | Record the final status banner
       ansible.builtin.copy:
         content: "{{ alpi_final_status.msg | join('\n') }}\n"

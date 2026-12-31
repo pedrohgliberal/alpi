@@ -38,9 +38,9 @@ def test_fedora_lists_everything_but_hardware_and_feature_packages():
     data, (features, packages) = real_choices("Fedora", "45")
     assert ids(features) == ["steam", "clamav", "virtualbox", "claude_code", "antigravity_cli",
                              "antigravity_ide", "codex_cli", "opencode_cli", "herdr", "mcp_context7", "mcp_chrome_devtools",
-                             "mcp_zotero", "full_update", "dns"]
+                             "mcp_zotero", "mcp_blender", "full_update", "dns"]
     assert [c.id for c in features if not c.default] == ["codex_cli", "opencode_cli", "herdr", "mcp_context7",
-                                                             "mcp_chrome_devtools", "mcp_zotero", "dns"]
+                                                             "mcp_chrome_devtools", "mcp_zotero", "mcp_blender", "dns"]
     owned = {i for v in data["feature_packages"].values() for i in v}
     assert not owned & set(ids(packages))
     assert {"vim", "chkrootkit", "multimedia", "telegram"} <= set(ids(packages))
@@ -107,7 +107,7 @@ def test_mcp_servers_chrome_devtools_hidden_on_ubuntu_2404():
                                   ("Ubuntu", "26", True), ("Ubuntu", "24", False)):
         _, (features, _) = real_choices(distro, major)
         names = [n for n in ids(features) if n.startswith("mcp_")]
-        assert names == ["mcp_context7"] + ["mcp_chrome_devtools"] * chrome + ["mcp_zotero"]
+        assert names == ["mcp_context7"] + ["mcp_chrome_devtools"] * chrome + ["mcp_zotero", "mcp_blender"]
 
 
 @pytest.mark.parametrize("distro, major, kicad", [

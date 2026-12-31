@@ -731,3 +731,20 @@ MCP servers for the AI agents (GitHub issue #13), tried with the real agents in 
    24.04, whose Node.js is too old; a newer Node.js from elsewhere was not worth a repository for this.
 6. **Not checked:** a connection from the Antigravity CLI, which needs a login *(check)*. Its
    configuration is what its own command writes.
+
+## Decisions (2026-12-30), Blender's MCP server
+
+GitHub issue #34, tried with `mcp-for-blender` 2.7.1, Flathub's Blender 5.3 and Claude Code on Fedora 45:
+
+1. **Optional, and only with Blender and uv selected.** The server reaches the add-on inside the Flatpak
+   with the permissions it has (`shared=network`); ALPI adds none.
+2. **Safe mode on** (`BLENDER_MCP_SAFE_MODE`). The agent runs Python in Blender, and Flathub's Blender can
+   reach the whole home. Safe mode refuses `import os`, opening files and starting programs, so some scripts
+   fail. It is not a sandbox: another local program can still talk to the add-on.
+3. **Telemetry off** (`DISABLE_TELEMETRY`), though the server may still ask about it once.
+4. **The add-on by its own installer, in the folder ALPI gives it.** On its own it finds none until Blender
+   has been opened. `full-update` repeats it: Blender copies add-ons to a new version only when the user
+   imports the old settings, and then the old copy comes along.
+5. **The user turns the add-on on.** Doing it for them means writing Blender's preferences, which would
+   take away its offer to import the settings of an older version.
+6. **ALPI removes the add-on with the feature off** if ALPI put it there: it listens whenever Blender is open.

@@ -24,7 +24,7 @@ picker_groups:
     ids: [git, gh, tea, forgejo-cli, vscode, nodejs, temurin-jdk, python3-pip, pipx, uv, shellcheck, google-colab-cli,
           claude_code, antigravity_cli, antigravity_ide, codex_cli, opencode_cli]
   - title: MCP servers for the AI agents
-    ids: [mcp_context7, mcp_chrome_devtools, mcp_zotero]
+    ids: [mcp_context7, mcp_chrome_devtools, mcp_zotero, mcp_blender]
   - title: Gaming & virtualization
     ids: [steam, virtualbox]
   # Only the running desktop's ids are listed
@@ -120,6 +120,7 @@ picker_descriptions:
   mcp_context7: Context7, up-to-date library documentation (questions go to its service)
   mcp_chrome_devtools: Chrome DevTools, lets the agents control Google Chrome
   mcp_zotero: Zotero library, through zotero-cli (needs your Zotero API key)
+  mcp_blender: Blender (select it too); the agent runs Python in it, which can reach your files
   # Gaming & virtualization
   steam: Steam games
   virtualbox: VirtualBox, with Secure Boot signing

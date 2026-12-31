@@ -27,6 +27,8 @@
 # next to servers of the user's own, one of them under the same name. Ubuntu 24.04: without Chrome's (Node.js 18).
 # Debian: Zotero, recorded by an earlier run, goes; Chrome's old definition is replaced. KDE: all off, the
 # recorded one goes and the same one added by hand stays. EL and Ubuntu 26.04: never on, nothing is written.
+# Blender's (roles/mcp/tasks/blender.yml; stand-in flatpak and uvx): the add-on installed on GNOME, the user's own
+# updated on Ubuntu 24.04; off on Debian, ALPI's goes from both Blender versions, and on KDE, the user's own stays.
 # full-update (roles/full_update): run as alpi from bash and from zsh with stand-ins for the managers;
 # its old alias gone from alpi's .zshrc; off on Ubuntu 26.04, by the choice saved for the alias (an
 # earlier run's command removed), and on KDE (the user's own script of that name stays).

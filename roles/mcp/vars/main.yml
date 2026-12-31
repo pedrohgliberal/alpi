@@ -1,3 +1,7 @@
 ---
 # The servers with 'on': the feature is on and what it needs is installed
 mcp_wanted: "{{ mcp_servers | alpi_mcp_servers(alpi_feature, alpi_ids_selected) }}"
+# For what runs as the user: their own programs first (uvx is in ~/.local/bin on apt)
+mcp_environment:
+  HOME: "{{ user_home }}"
+  PATH: "{{ user_home }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"

@@ -1096,6 +1096,9 @@ def test_mcp_servers_on_with_their_feature_and_what_they_need():
     on = alpi.alpi_mcp_servers(servers, {"fa": True, "fb": True, "fc": False}, ["git"])
     assert {n: s["on"] for n, s in on.items()} == {"a": True, "b": False, "c": False}
     assert alpi.alpi_mcp_servers(servers, {"fb": True}, ["npx"])["b"]["on"]
+    both = {"d": {"feature": "fd", "needs": ["blender", "uv"]}}
+    assert not alpi.alpi_mcp_servers(both, {"fd": True}, ["uv"])["d"]["on"]
+    assert alpi.alpi_mcp_servers(both, {"fd": True}, ["uv", "blender"])["d"]["on"]
 
 
 def test_mcp_codex_inline_table_is_left_alone():

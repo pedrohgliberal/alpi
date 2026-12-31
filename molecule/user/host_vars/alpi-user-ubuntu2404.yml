@@ -7,6 +7,6 @@ api_keys: |
 # gh not selected: the login reminder does not run
 packages_skip: [gh]
 # Off by default
-features: {codex_cli: true, opencode_cli: true, herdr: true, mcp_context7: true, mcp_chrome_devtools: true, mcp_zotero: true}
-# Temurin, off by default (a stand-in JDK, prepare.yml)
-packages_selection_add: [temurin-jdk]
+features: {codex_cli: true, opencode_cli: true, herdr: true, mcp_context7: true, mcp_chrome_devtools: true, mcp_zotero: true, mcp_blender: true}
+# Off by default: Temurin (a stand-in JDK) and Blender (a stand-in flatpak and uvx, prepare.yml)
+packages_selection_add: [temurin-jdk, blender]

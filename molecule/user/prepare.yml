@@ -486,3 +486,57 @@
       loop: "{{ _before[inventory_hostname] | dict2items }}"
       loop_control:
         label: "{{ item.key }}"
+
+# Flathub's Blender 5.3 and the add-on's installer (stand-ins), and add-ons from before: ALPI's own on
+# Debian (recorded, in two versions), the user's on Ubuntu 24.04 (an older one) and KDE
+- name: Prepare | Blender's MCP add-on
+  hosts: alpi-user-gnome:alpi-user-ubuntu2404:alpi-user-debian13:alpi-user-kde
+  gather_facts: false
+  become: true
+  become_user: alpi
+  vars:
+    _config: /home/alpi/.var/app/org.blender.Blender/config/blender
+    _addons:
+      alpi-user-gnome: []
+      alpi-user-ubuntu2404: ["{{ _config }}/5.3/scripts/addons/blender_mcp.py"]
+      alpi-user-kde: ["{{ _config }}/5.3/scripts/addons/blender_mcp.py"]
+      alpi-user-debian13:
+        - "{{ _config }}/5.2/scripts/addons/blender_mcp.py"
+        - "{{ _config }}/5.3/scripts/addons/blender_mcp.py"
+        - "{{ _config }}/5.3/scripts/addons/mine.py"
+        - /home/alpi/.local/state/alpi/mcp-blender-addon
+  tasks:
+    - name: Prepare | Directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ ['/home/alpi/.local/bin', '/home/alpi/blender-app/files/blender/5.3', '/home/alpi/blender-app/files/blender/lib'] + _addons[inventory_hostname] | map('dirname') | list }}"
+
+    - name: Prepare | Add-ons from before
+      ansible.builtin.copy:
+        content: "old\n"
+        dest: "{{ item }}"
+        mode: "0644"
+      loop: "{{ _addons[inventory_hostname] }}"
+
+    - name: Prepare | Stand-ins for flatpak and uvx
+      ansible.builtin.copy:
+        content: "{{ item.value }}"
+        dest: "/home/alpi/.local/bin/{{ item.key }}"
+        mode: "0755"
+      loop: "{{ _stubs | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      when: inventory_hostname in ['alpi-user-gnome', 'alpi-user-ubuntu2404']
+      vars:
+        _stubs:
+          flatpak: |
+            #!/bin/sh
+            # Fedora's .bashrc puts this directory first: the rest is for verify.yml's stand-in (full-update)
+            [ "$*" = "info --show-location org.blender.Blender" ] || exec /opt/alpi-stubs/flatpak "$@"
+            echo /home/alpi/blender-app
+          uvx: |
+            #!/bin/sh
+            [ "$*" = "mcp-for-blender@latest install-addon" ] && [ "$(id -un)" = alpi ] || exit 1
+            mkdir -p "$BLENDERMCP_ADDONS_DIR" && echo new > "$BLENDERMCP_ADDONS_DIR/blender_mcp.py"

@@ -41,3 +41,7 @@
         mode: "0600"
       become_user: "{{ user_name }}"
       when: alpi_mcp_record_all | length > 0
+
+    - name: MCP | Blender's add-on
+      ansible.builtin.import_tasks: blender.yml
+      tags: [upstream]

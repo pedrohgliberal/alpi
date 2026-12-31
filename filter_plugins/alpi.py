@@ -912,8 +912,13 @@ def _mcp_without(agent, text, name):
 
 
 def alpi_mcp_servers(servers, features, ids):
-    """mcp_servers with 'on': the server's feature is on, and the catalog id it needs is installed."""
-    return {name: {**s, "on": bool(features.get(s["feature"])) and (not s.get("needs") or s["needs"] in ids)}
+    """mcp_servers with 'on': the server's feature is on, and the catalog ids it needs (one or a list) are
+    installed."""
+    def needs(server):
+        ids_needed = server.get("needs") or []
+        return [ids_needed] if isinstance(ids_needed, str) else ids_needed
+
+    return {name: {**s, "on": bool(features.get(s["feature"])) and all(i in ids for i in needs(s))}
             for name, s in servers.items()}
 
 

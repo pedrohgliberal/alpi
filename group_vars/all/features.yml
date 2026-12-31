@@ -28,6 +28,7 @@ features_default:
   mcp_context7: false
   mcp_chrome_devtools: false
   mcp_zotero: false
+  mcp_blender: false
   # The full-update command, for every user and shell (roles/full_update)
   full_update: true
   # Fixed DNS servers on the connections chosen in the picker (roles/dns, group_vars/all/dns.yml)
