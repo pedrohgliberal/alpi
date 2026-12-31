@@ -314,7 +314,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   status 1 when something failed. The key is `update_cmd`, not `update`: Jinja's `item.update` is the
   dict's method. `tests/unit/test_full_update.py` runs it with stand-ins from bash and zsh.
 - `roles/upstream` (after `packages`): catalog values `{upstream: <source id>}` (Roboto on EL,
-  `tea`, `forgejo-cli`, `nerd-fonts-symbols` and, optional, `zellij` everywhere: PROPOSAL "Decisions
+  `tea`, `forgejo-cli`, `nerd-fonts-symbols` and, optional, `zellij` and `osv-scanner` everywhere: PROPOSAL "Decisions
   (2026-10-28)" and "(2026-12-26)"), sources in
   `group_vars/all/upstream.yml` (`upstream_sources`, each with a `type` handled by
   `tasks/<type>.yml`; an undefined id stops the run in `resolve.yml`). Release queries send
@@ -507,7 +507,7 @@ parity; code comes in step by step, ported from them. Changes made there in the 
     AlmaLinux 10.2's release packages, from the vault, on the Alma instance: the stale `stream`
     variable, whatever the image's age),
     `shared/verify_terminal_tools.yml` (all personal and work scenarios): icons through fontconfig,
-    `zellij` and `colab` run, `shared/verify_java.yml`: Temurin is the default next to the distro's OpenJDK,
+    `zellij`, `colab` and `osv-scanner` run, `shared/verify_java.yml`: Temurin is the default next to the distro's OpenJDK,
     and `shared/verify_protoflow.yml`: ProtoFlow's libraries are all there,
     `fedora44-personal`, `fedora45-personal` (the same settings and `verify.yml` on Fedora 45),
     `el10-work` (real installs, heaviest apps skipped, AlmaLinux's NVIDIA driver installed on a

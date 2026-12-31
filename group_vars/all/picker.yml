@@ -10,7 +10,7 @@ picker_groups:
     ids: [7zip, btop, curl, fastfetch, full_update, hwinfo, lm-sensors, nvtop, openlogi, testdisk, tmux, tuptime,
           unrar, unzip, vim, neovim, ripgrep, fd-find, wl-clipboard, zellij, herdr, zsh]
   - title: Security
-    ids: [clamav, chkrootkit, lynis, rkhunter, unhide]
+    ids: [clamav, chkrootkit, lynis, osv-scanner, rkhunter, unhide]
   - title: Internet & chat
     ids: [dns, brave, chromium, google-chrome, discord, telegram, slack, zapzap, zoom]
   - title: Office & productivity
@@ -65,6 +65,7 @@ picker_descriptions:
   clamav: ClamAV antivirus, with signature updates
   chkrootkit: Rootkit scanner
   lynis: Security audit
+  osv-scanner: OSV-Scanner, known vulnerabilities in a project's dependencies (sends their names to osv.dev)
   rkhunter: Rootkit Hunter
   unhide: Hidden process and port finder
   # Internet & chat

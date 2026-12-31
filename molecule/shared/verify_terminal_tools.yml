@@ -1,5 +1,5 @@
 ---
-# The terminals' icons (nerd-fonts-symbols), zellij and colab as installed: fontconfig must take the
+# The terminals' icons (nerd-fonts-symbols), zellij, colab and osv-scanner as installed: fontconfig must take the
 # icons Fira Code lacks from the symbols font, and leave text to Fira Code and 'monospace' alone.
 - name: Verify | Ask fontconfig for icons and text
   ansible.builtin.command:
@@ -34,12 +34,13 @@
     fail_msg: "{{ _term_order.stdout_lines[:5] }}"
     quiet: true
 
-- name: Verify | Run zellij and colab
+- name: Verify | Run zellij, colab and osv-scanner
   ansible.builtin.command:
     argv: "{{ item }}"
   loop:
     - [/usr/local/bin/zellij, --version]
     - ["{{ user_home }}/.local/bin/colab", version]
+    - [/usr/local/bin/osv-scanner, --version]
   register: _term_run
   changed_when: false
 
@@ -48,5 +49,6 @@
     that:
       - _term_run.results[0].stdout is match('zellij [0-9]')
       - "_term_run.results[1].stdout is search('Version: [0-9]')"
+      - "_term_run.results[2].stdout is search('osv-scanner version: [0-9]')"
     fail_msg: "{{ _term_run.results | map(attribute='stdout') | list }}"
     quiet: true

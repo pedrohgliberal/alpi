@@ -82,6 +82,7 @@ def test_terminal_icons_by_default_zellij_and_colab_optional(distro, major):
     rows = {c.id: (c.detail, c.default) for c in packages}
     assert rows["nerd-fonts-symbols"] == ("upstream nerd-fonts-symbols", True)
     assert rows["zellij"] == ("upstream zellij", False)
+    assert rows["osv-scanner"] == ("upstream osv-scanner", False)
     assert rows["google-colab-cli"] == ("pipx google-colab-cli", False)
 
 

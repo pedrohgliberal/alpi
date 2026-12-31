@@ -62,6 +62,8 @@ alpi_catalog:
   clamav:        {all: clamav}
   clamav-freshclam: {fedora: clamav-update, el: clamav-freshclam, deb: clamav-freshclam}
   lynis:         {all: lynis}
+  # Known vulnerabilities in a project's dependencies (osv.dev). Its MCP server is left out (#34)
+  osv-scanner:   {all: {upstream: osv-scanner}}
   rkhunter:      {all: rkhunter}
   unhide:        {fedora: unhide, el: ~, deb: unhide}
 

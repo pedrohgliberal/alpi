@@ -777,3 +777,15 @@ GitHub issue #16, checked in the ISO manifests and in containers; not booted *(c
 3. **A suffix added while resolving, not more catalog keys:** two releases, two flavours and two driver
    branches would be eight entries to keep in step.
 4. **What an earlier run installed stays:** ALPI does not remove the 6.8 kernel or its module.
+
+## Decisions (2026-12-31), OSV-Scanner
+
+GitHub issue #34, tried in a container with OSV-Scanner 2.8.1:
+
+1. **The program, optional; not its MCP server.** With a `package-lock.json` it cannot parse, the server
+   answers "No issues found", while the command prints the error and exits 127 (google/osv-scanner#3264, open).
+   For a vulnerability scanner that is the worst mistake to make. The server is also still experimental,
+   and so is its command's name (`experimental-mcp`). To look at again once #3264 is fixed.
+2. **The agents can use the command:** `osv-scanner scan source <directory>`. ALPI configures nothing for it.
+3. **From GitHub's releases,** checked against GitHub's digest: no supported distro packages it.
+4. **The picker says that dependency names go to osv.dev.**

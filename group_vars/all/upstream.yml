@@ -105,6 +105,13 @@ upstream_sources:
     asset: '^zellij-x86_64-unknown-linux-musl[.]tar[.]gz$'
     member: zellij
     dest: /usr/local/bin/zellij
+  # Google's OSV-Scanner (issue #34). The asset is the program itself (63 MB, static); GitHub
+  # publishes the digest. No package in Fedora or in the apt distros (checked 2026-12-31).
+  osv-scanner:
+    type: release_binary
+    release_api: "https://api.github.com/repos/google/osv-scanner/releases/latest"
+    asset: '^osv-scanner_linux_amd64$'
+    dest: /usr/local/bin/osv-scanner
   # Logitech mouse and keyboard settings (buttons, DPI, SmartShift over HID++), an alternative to
   # Logi Options+, which has no Linux version. No distro, COPR or PPA packages it (checked
   # 2026-11-07); the vendor's .rpm (unsigned, so dnf skips its GPG check: the digest is the
