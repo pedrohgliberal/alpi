@@ -404,6 +404,9 @@ parity; code comes in step by step, ported from them. Changes made there in the 
   Otherwise a pre-Turing GPU takes the 580 branch where the distro sets
   `nvidia_legacy_catalog_keys` (Fedora, Ubuntu; `alpi_nvidia_legacy`): those keys go first in
   `alpi_catalog_keys_used`, which every catalog lookup uses. Debian's 550 drives both.
+  RPM Fusion's `akmod-nvidia-580xx` picks its modules while it builds: proprietary when `lspci` shows a
+  GPU older than Turing, open otherwise. So a container without a stand-in `lspci` builds the open ones
+  (`modinfo -F license nvidia`: `Dual MIT/GPL` instead of `NVIDIA`), which is not a bug in ALPI.
   `is_intel_panel` (only looked up with NVIDIA): an i915/xe card in `/sys/class/drm` with an eDP
   connector, i.e. a hybrid laptop whose built-in panel hangs off the iGPU.
 - `roles/dns` (after `common`; feature `dns`, off; issue #3, PROPOSAL "Decisions (2026-11-24)"):
