@@ -789,3 +789,17 @@ GitHub issue #34, tried in a container with OSV-Scanner 2.8.1:
 2. **The agents can use the command:** `osv-scanner scan source <directory>`. ALPI configures nothing for it.
 3. **From GitHub's releases,** checked against GitHub's digest: no supported distro packages it.
 4. **The picker says that dependency names go to osv.dev.**
+
+## Decisions (2027-01-01), Google Colab
+
+GitHub issue #34, tried in a Fedora 45 container with `googlecolab/colab-mcp` at b9ab389 (the head of its
+`main`) and a stand-in for the Colab page; the real Colab, which needs a Google login, was not tried:
+
+1. **Its MCP server stays out.** When the user connects the browser after the 60 seconds it waits, the
+   connection is closed and the server exits with an error, until the agent starts it again
+   (googlecolab/colab-mcp#121 and #122, open). Connected in time, it works. The last commit on `main` is from
+   2026-04-01, and the project takes no external contributions. To look at again once #121 is fixed.
+2. **The agents can use `google-colab-cli`,** already in the catalog, optional: it needs no open browser tab, and
+   `colab skill` prints instructions for agents. ALPI configures nothing for it. What it does not do is
+   edit the notebook open in the browser. A session left running keeps using compute units (`colab stop`).
+3. **PyPI's `colab-mcp` is another program,** not Google's: never install the server by that name.

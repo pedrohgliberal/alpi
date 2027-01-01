@@ -111,7 +111,7 @@ picker_descriptions:
   pipx: pipx, Python apps in their own environments
   uv: uv, Python package and project manager
   shellcheck: Shell script linter
-  google-colab-cli: Google Colab from the terminal (colab)
+  google-colab-cli: Google Colab from the terminal (colab), for you and the AI agents (needs a Google login)
   claude_code: Claude Code CLI (native installer, ~/.local/bin/claude)
   antigravity_cli: Antigravity CLI (native installer, ~/.local/bin/agy)
   codex_cli: OpenAI Codex CLI (standalone installer, ~/.local/bin/codex)
